@@ -151,3 +151,13 @@ dialog.cmt h2{margin:0;font-size:22px}
   .tabs a{padding:12px 16px}
 }
 @media (prefers-reduced-motion:reduce){*{scroll-behavior:auto !important;transition:none !important}}
+
+/* cookie consent banner */
+.consent{position:fixed;left:0;right:0;bottom:0;z-index:90;padding:12px}
+.consent[hidden]{display:none}
+.consent-box{max-width:760px;margin:0 auto;background:#fff;border:2px solid var(--line);border-radius:24px;padding:18px 20px;box-shadow:0 8px 0 var(--line),0 12px 32px rgba(31,42,68,.18)}
+.consent-title{margin:0 0 4px;font-family:var(--head);font-weight:900;font-size:18px}
+.consent-box p{margin:0 0 12px;color:var(--muted);font-size:15px}
+.consent-actions{display:flex;gap:12px;flex-wrap:wrap;justify-content:flex-end}
+.consent-actions .btn{min-height:46px;padding:0 22px;font-size:16px;flex:1 1 140px}
+@media (min-width:700px){.consent{padding:20px}.consent-actions .btn{flex:0 0 auto}}

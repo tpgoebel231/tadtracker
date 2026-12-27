@@ -1,3 +1,4 @@
+import { trackEvent } from "./analytics";
 import {
   DEFAULT_VERSIONS, TAD_COMMENT_MAX, TAD_COUNTRIES, TAD_CRITERIA, TAD_GROUPS, TAD_REGIONS, TAD_ROADS,
   TAD_UNSUPERVISED_LABEL, apiOrigin, emptyRatings, esc, getOrCreateDeviceId, versionLabel,
@@ -149,6 +150,14 @@ export function mountForm(root) {
     el.hidden = !text;
   }
 
+  let started = false;
+  const markStarted = () => {
+    if (started) return;
+    started = true;
+    trackEvent("tad_vote_started");
+  };
+  ["input", "change", "click"].forEach((type) => root.addEventListener(type, markStarted, { capture: true }));
+
   $("#form-submit").addEventListener("click", async () => {
     showError("");
     showStatus("");
@@ -192,6 +201,9 @@ export function mountForm(root) {
       });
       const body = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(body.message || "Die Stimme konnte nicht gespeichert werden.");
+      const voteParams: Record<string, string> = { version: state.versionId, country: state.country };
+      if (state.region) voteParams.region = state.region;
+      trackEvent("tad_vote_submitted", voteParams);
       showStatus(body.updated ? "Deine Stimme wurde aktualisiert." : "Danke, deine Stimme ist gespeichert.");
     } catch (err) {
       showError(err instanceof Error && !(err instanceof TypeError) ? err.message : "Die Stimme konnte nicht gespeichert werden.");
