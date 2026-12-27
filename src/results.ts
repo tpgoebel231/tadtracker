@@ -16,6 +16,44 @@ function barClass(mean) {
   return "high";
 }
 
+// Number of comments per criterion for the current filter selection, so each
+// "Kommentare" link can show its count, e.g. "Kommentare (2)".
+async function countComments(criterionId, state) {
+  let total = 0;
+  let offset = 0;
+  for (;;) {
+    const params = new URLSearchParams({ op: "comments", version: state.version, criterion: criterionId, offset: String(offset) });
+    if (state.country) params.set("country", state.country);
+    if (state.region) params.set("region", state.region);
+    if (state.road) params.set("road", state.road);
+    const page = await apiGet("/api/tad?" + params.toString());
+    total += Array.isArray(page.items) ? page.items.length : 0;
+    if (page.nextOffset == null) return total;
+    offset = page.nextOffset;
+  }
+}
+
+function setCommentCount(button, count) {
+  if (button && button.isConnected) button.textContent = "Kommentare (" + count + ")";
+}
+
+async function fillCommentCounts(root, state, isCurrent) {
+  const buttons = Array.from(root.querySelectorAll("[data-comments]"));
+  let next = 0;
+  const worker = async () => {
+    while (next < buttons.length) {
+      const b = buttons[next++];
+      try {
+        const n = await countComments(b.dataset.comments, state);
+        if (isCurrent()) setCommentCount(b, n);
+      } catch {
+        // Count unavailable: keep the plain "Kommentare" label.
+      }
+    }
+  };
+  await Promise.all([worker(), worker(), worker(), worker()]);
+}
+
 const ROAD_LABEL = Object.fromEntries(TAD_ROADS.map((r) => [r.id, r.label]));
 
 export function mountResults(root) {
@@ -99,6 +137,8 @@ export function mountResults(root) {
         }).join("") + "</ul></div>";
     }
     $("#results-body").innerHTML = html;
+    const mine = token;
+    fillCommentCounts($("#results-body"), { ...state }, () => mine === token);
   }
 
   vSel.addEventListener("change", () => { state.version = vSel.value; load(); });
@@ -145,6 +185,7 @@ export function mountResults(root) {
         if (page.nextOffset == null) break;
         offset = page.nextOffset;
       }
+      setCommentCount(opener, collected.length);
       dlg.querySelector("[data-list]").innerHTML = collected.length === 0
         ? '<p class="scale-note">Noch keine Kommentare.</p>'
         : '<ul class="cmt-list">' + collected.map((c) => '<li><p>' + esc(c.comment) + '</p><p class="meta">' + esc(c.region) + " · " + esc(c.road) + "</p></li>").join("") + "</ul>";
