@@ -33,7 +33,7 @@ export function mountLayout(page) {
 
   const footer = document.getElementById("site-footer");
   footer.innerHTML =
-    '<div class="wrap"><span>TAD Tracker · ein Community-Projekt von Tobias Goebel</span>' +
+    '<div class="wrap"><span>TAD Tracker · ein Community-Projekt von <a href="https://techtalktobi.com/">Tobias Goebel</a></span>' +
     '<span class="foot-links"><a href="https://techtalktobi.com/de/impressum">Impressum</a><a href="https://techtalktobi.com/de/privacy">Datenschutz</a></span></div>';
 
   document.querySelectorAll("[data-root]").forEach((a) => {
