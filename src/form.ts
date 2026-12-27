@@ -41,10 +41,9 @@ export function mountForm(root) {
         '<li class="crit" data-crit="' + item.id + '"><p class="crit-text" id="crit-' + item.id + '">' + esc(item.text) + "</p>" +
         '<div class="scores" role="group" aria-labelledby="crit-' + item.id + '">' +
         Array.from({ length: 11 }, (_, s) =>
-          '<button type="button" class="score' + (s === 8 ? " human" : "") + '" data-score="' + s + '" aria-pressed="false" aria-label="' + esc(item.text) + ": " + s + '">' + s + "</button>",
+          '<button type="button" class="score" data-score="' + s + '" aria-pressed="false" aria-label="' + esc(item.text) + ": " + s + '">' + s + "</button>",
         ).join("") +
         "</div>" +
-        '<div class="score-legend" aria-hidden="true"><span>0 · vollständig unfähig</span><span class="h">8 · wie ein Mensch</span><span>10 · deutlich besser</span></div>' +
         '<div><button type="button" class="rare" data-rare aria-pressed="true">zu selten getestet</button></div>' +
         '<label class="clabel" for="comment-' + item.id + '">Kommentar (optional, höchstens ' + TAD_COMMENT_MAX + " Zeichen)</label>" +
         '<textarea id="comment-' + item.id + '" maxlength="' + TAD_COMMENT_MAX + '"></textarea></li>',
