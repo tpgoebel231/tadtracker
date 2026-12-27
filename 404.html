@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Seite nicht gefunden · TAD Tracker</title>
+<meta name="robots" content="noindex">
+<script>
+(function () {
+  var parts = location.pathname.split("/").filter(Boolean);
+  var routes = ["bewerten", "bewertungen", "ueber"];
+  var prefix = parts[0] === "tadtracker" ? "/tadtracker/" : "/";
+  var rest = prefix === "/tadtracker/" ? parts.slice(1) : parts;
+  var target = rest.length && routes.indexOf(rest[0]) >= 0 ? prefix + rest[0] + "/" : prefix;
+  location.replace(target + location.search + location.hash);
+})();
+</script>
+</head>
+<body>
+<p><a href="/">TAD Tracker</a></p>
+</body>
+</html>
