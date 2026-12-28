@@ -235,7 +235,8 @@ export function mountResults(root) {
             return '<li><p>' + esc(c.comment) + '</p><p class="meta">' + esc(rName) + " · " + esc(ROAD_LABELS[lang][c.road] || c.road) + "</p></li>";
           }).join("") + "</ul>";
     } catch {
-      dlg.querySelector("[data-list]").innerHTML = '<p class="scale-note">' + esc(t.noComments) + "</p>";
+      // A failed request (for example the rate limit) is not "no comments".
+      dlg.querySelector("[data-list]").innerHTML = '<p class="scale-note">' + esc(t.loadError) + "</p>";
     }
   }
 
