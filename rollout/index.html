@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<!-- Google Analytics 4 mit Consent Mode v2: alle Speicher standardmäßig abgelehnt -->
+<script>
+window.dataLayer = window.dataLayer || [];
+function gtag(){dataLayer.push(arguments);}
+gtag('consent', 'default', {
+  ad_storage: 'denied',
+  ad_user_data: 'denied',
+  ad_personalization: 'denied',
+  analytics_storage: 'denied',
+  functionality_storage: 'denied',
+  personalization_storage: 'denied',
+  security_storage: 'granted',
+  wait_for_update: 500
+});
+gtag('set', 'ads_data_redaction', true);
+try {
+  if (localStorage.getItem('tad.analyticsConsent') === 'granted') {
+    gtag('consent', 'update', { analytics_storage: 'granted' });
+  }
+} catch (e) {}
+</script>
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-J5PPHY5586"></script>
+<script>
+gtag('js', new Date());
+gtag('config', 'G-J5PPHY5586', { anonymize_ip: true });
+</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TAD Rollout in Europa | TAD Tracker</title>
+<meta name="description" content="Übersicht aller europäischen Länder mit Genehmigung für Tesla Assisted Driving (TAD), inklusive Genehmigungsdaten, Karte und offiziellen Quellen.">
+<link rel="canonical" href="https://tadtracker.org/rollout/">
+<link rel="alternate" hreflang="de" href="https://tadtracker.org/rollout/">
+<link rel="alternate" hreflang="en" href="https://tadtracker.org/en/rollout/">
+<link rel="alternate" hreflang="x-default" href="https://tadtracker.org/rollout/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="TAD Tracker">
+<meta property="og:locale" content="de_DE">
+<meta property="og:locale:alternate" content="en_GB">
+<meta property="og:title" content="TAD Rollout in Europa | TAD Tracker">
+<meta property="og:description" content="Übersicht aller europäischen Länder mit Genehmigung für Tesla Assisted Driving (TAD), inklusive Genehmigungsdaten, Karte und offiziellen Quellen.">
+<meta property="og:url" content="https://tadtracker.org/rollout/">
+<meta property="og:image" content="https://tadtracker.org/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="TAD Tracker">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#FFF8F1">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="icon" href="../favicon.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<link rel="preload" href="../fonts/nunito-var.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../fonts/nunito-sans-var.woff2" as="font" type="font/woff2" crossorigin>
+<script type="module" src="../src/rollout.ts"></script>
+</head>
+<body data-depth="1">
+<a class="skip" href="#inhalt">Zum Inhalt springen</a>
+<header class="site-header" id="site-header"></header>
+<main id="inhalt">
+<div class="wrap page">
+<a class="back" data-root="" href="../">← Zurück zum TAD Tracker</a>
+<p class="kicker">TAD Tracker</p>
+<h1>TAD Rollout in Europa</h1>
+<p class="intro">Alle europäischen Länder, in denen Tesla Assisted Driving (TAD) bereits national genehmigt ist, mit Genehmigungsdatum, Karte für ganz Europa und Quellenangaben.</p>
+<div id="rollout-root" class="stack"></div>
+</div>
+</main>
+<footer class="site-footer" id="site-footer"></footer>
+<div class="consent" id="consent-banner" role="region" aria-labelledby="consent-title" aria-describedby="consent-text" hidden>
+<div class="consent-box">
+<p class="consent-title" id="consent-title">Cookies für Statistik</p>
+<p id="consent-text">Wir möchten mit Google Analytics messen, wie der TAD Tracker genutzt wird. Das passiert nur, wenn du zustimmst. Du kannst deine Wahl jederzeit über Cookie-Einstellungen im Seitenfuß ändern. Mehr dazu im <a href="https://techtalktobi.com/de/privacy">Datenschutz</a>.</p>
+<div class="consent-actions">
+<button type="button" class="btn s" data-consent="denied">Ablehnen</button>
+<button type="button" class="btn p" data-consent="granted">Akzeptieren</button>
+</div>
+</div>
+</div>
+</body>
+</html>
