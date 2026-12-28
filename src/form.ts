@@ -1,15 +1,24 @@
 import { trackEvent } from "./analytics";
 import {
-  DEFAULT_VERSIONS, TAD_COMMENT_MAX, TAD_COUNTRIES, TAD_CRITERIA, TAD_GROUPS, TAD_REGIONS, TAD_ROADS,
+  DEFAULT_VERSIONS, TAD_COMMENT_MAX, TAD_CRITERIA, TAD_GROUPS, TAD_ROADS,
   TAD_UNSUPERVISED_LABEL, apiOrigin, emptyRatings, esc, getOrCreateDeviceId, versionLabel,
 } from "./data";
 import {
-  COUNTRY_LABELS, REGION_TYPE_LABEL, ROAD_LABELS, UI, criterionText, getLang, groupLabel,
+  COUNTRY_BY_ID, regionLabelFor, sortedCountries,
+} from "./countries-data";
+import {
+  ROAD_LABELS, UI, criterionText, getLang, groupLabel,
 } from "./i18n";
 
 export function mountForm(root) {
   const lang = getLang();
   const t = UI[lang];
+  const countries = sortedCountries(lang);
+  const generalTitle = lang === "en" ? "General comment on this version" : "Allgemeiner Kommentar zu dieser Version";
+  const generalNote = lang === "en"
+    ? "Optional overall impression of this TAD version (plain text, max " + TAD_COMMENT_MAX + " characters)."
+    : "Optionaler Gesamteindruck zu dieser TAD-Version (Klartext, höchstens " + TAD_COMMENT_MAX + " Zeichen).";
+
   const state = {
     versions: DEFAULT_VERSIONS,
     versionId: "tad-14.3.13",
@@ -18,6 +27,7 @@ export function mountForm(root) {
     road: "",
     ratings: emptyRatings(),
     unsupervised: "",
+    generalComment: "",
     missing: [],
     busy: false,
   };
@@ -30,9 +40,9 @@ export function mountForm(root) {
     '<section class="card"><h2>' + esc(t.whereDrive) + "</h2>" +
     '<label class="fld" for="tad-country">' + esc(t.country) + "</label>" +
     '<select id="tad-country"><option value="">' + esc(t.pleaseChoose) + "</option>" +
-    TAD_COUNTRIES.map((c) => '<option value="' + c.id + '">' + esc(COUNTRY_LABELS[lang][c.id] || c.label) + "</option>").join("") +
+    countries.map((c) => '<option value="' + esc(c.id) + '">' + esc(c.name[lang]) + "</option>").join("") +
     "</select>" +
-    '<label class="fld" for="tad-region" id="tad-region-label">' + esc(REGION_TYPE_LABEL[lang].DE) + "</label>" +
+    '<label class="fld" for="tad-region" id="tad-region-label">' + esc(regionLabelFor("", lang)) + "</label>" +
     '<select id="tad-region" disabled><option value="">' + esc(t.pleaseChoose) + "</option></select>" +
     '<fieldset id="tad-road" tabindex="-1"><legend class="fld">' + esc(t.mostlyDrive) + '</legend><div class="seg-btns">' +
     TAD_ROADS.map((r) => '<button type="button" class="chip" data-road="' + r.id + '" aria-pressed="false">' + esc(ROAD_LABELS[lang][r.id] || r.label) + "</button>").join("") +
@@ -64,6 +74,9 @@ export function mountForm(root) {
     '<div class="seg-btns" role="group" aria-labelledby="unsup-title">' +
     '<button type="button" class="chip" data-unsup="ja" aria-pressed="false">' + esc(t.yes) + "</button>" +
     '<button type="button" class="chip" data-unsup="nein" aria-pressed="false">' + esc(t.no) + "</button></div></div>" +
+    '<div class="card"><h3>' + esc(generalTitle) + "</h3>" +
+    '<label class="clabel" for="tad-general-comment">' + esc(generalNote) + "</label>" +
+    '<textarea id="tad-general-comment" maxlength="' + TAD_COMMENT_MAX + '"></textarea></div>' +
     '<p class="msg-err" id="form-error" role="alert" hidden></p>' +
     '<p class="msg-ok" id="form-status" role="status" hidden></p>' +
     '<div><button type="button" class="btn p" id="form-submit">' + esc(t.submit) + "</button></div>" +
@@ -73,6 +86,7 @@ export function mountForm(root) {
   const versionSel = $("#tad-version");
   const countrySel = $("#tad-country");
   const regionSel = $("#tad-region");
+  const generalInput = $("#tad-general-comment");
 
   function renderVersions() {
     versionSel.innerHTML = state.versions
@@ -80,11 +94,14 @@ export function mountForm(root) {
       .join("");
   }
   function renderRegions() {
-    $("#tad-region-label").textContent = state.country === "CH" ? REGION_TYPE_LABEL[lang].CH : REGION_TYPE_LABEL[lang].DE;
-    const opts = state.country ? TAD_REGIONS[state.country] : [];
-    regionSel.disabled = !state.country;
+    $("#tad-region-label").textContent = regionLabelFor(state.country, lang);
+    const entry = state.country ? COUNTRY_BY_ID[state.country] : null;
+    const opts = entry
+      ? [...entry.regions].sort((a, b) => a[lang].localeCompare(b[lang], lang))
+      : [];
+    regionSel.disabled = !entry;
     regionSel.innerHTML = '<option value="">' + esc(t.pleaseChoose) + "</option>" +
-      opts.map((r) => '<option value="' + esc(r) + '"' + (r === state.region ? " selected" : "") + ">" + esc(r) + "</option>").join("");
+      opts.map((r) => '<option value="' + esc(r.id) + '"' + (r.id === state.region ? " selected" : "") + ">" + esc(r[lang]) + "</option>").join("");
   }
   function clearMissing(id) {
     state.missing = state.missing.filter((m) => m !== id);
@@ -110,6 +127,9 @@ export function mountForm(root) {
     renderVersions();
   });
   regionSel.addEventListener("change", () => { state.region = regionSel.value; clearMissing("tad-region"); });
+  generalInput.addEventListener("input", (e) => {
+    state.generalComment = e.target.value.slice(0, TAD_COMMENT_MAX);
+  });
   root.querySelectorAll("[data-road]").forEach((b) => b.addEventListener("click", () => {
     state.road = b.dataset.road;
     clearMissing("tad-road");
@@ -206,6 +226,7 @@ export function mountForm(root) {
           region: state.region,
           road: state.road,
           unsupervised: state.unsupervised,
+          generalComment: state.generalComment,
           ratings: state.ratings,
         }),
       });

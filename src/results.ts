@@ -1,11 +1,16 @@
 import {
-  DEFAULT_VERSIONS, TAD_COUNTRIES, TAD_CRITERIA, TAD_GROUPS, TAD_REGIONS, TAD_ROADS, TAD_UNSUPERVISED_LABEL,
+  DEFAULT_VERSIONS, TAD_CRITERIA, TAD_GROUPS, TAD_ROADS, TAD_UNSUPERVISED_LABEL,
   apiOrigin, esc, versionLabel,
 } from "./data";
 import {
-  COUNTRY_LABELS, REGION_TYPE_LABEL, ROAD_LABELS, UI, criterionText, getLang, groupLabel,
+  COUNTRY_BY_ID, findCountryForRegion, regionDisplayName, regionLabelFor, sortedCountries,
+} from "./countries-data";
+import {
+  ROAD_LABELS, UI, criterionText, getLang, groupLabel,
 } from "./i18n";
 import { getReadinessVerdict } from "./readiness";
+
+const GENERAL_CRITERION_ID = "general";
 
 async function apiGet(path, fallbackMsg) {
   const response = await fetch(apiOrigin() + path);
@@ -38,10 +43,21 @@ async function countComments(criterionId, state, fallbackMsg) {
 export function mountResults(root) {
   const lang = getLang();
   const t = UI[lang];
+  const countries = sortedCountries(lang);
+  const generalLabel = lang === "en" ? "General comments" : "Allgemeine Kommentare";
+  const generalSubtitle = lang === "en"
+    ? "General community comments on this version"
+    : "Allgemeine Kommentare der Community zu dieser Version";
+
   const state = { versions: DEFAULT_VERSIONS, version: "tad-14.3.13", country: "", region: "", road: "" };
 
   function setCommentCount(button, count) {
-    if (button && button.isConnected) button.textContent = t.commentsCount(count);
+    if (!button || !button.isConnected) return;
+    if (button.dataset.comments === GENERAL_CRITERION_ID) {
+      button.textContent = generalLabel + " (" + count + ")";
+    } else {
+      button.textContent = t.commentsCount(count);
+    }
   }
 
   async function fillCommentCounts(container, snap, isCurrent) {
@@ -65,8 +81,8 @@ export function mountResults(root) {
     '<div class="card filters">' +
     '<div><label class="fld" for="f-version" style="margin-top:0">' + esc(t.version) + '</label><select id="f-version"></select></div>' +
     '<div><label class="fld" for="f-country">' + esc(t.country) + '</label><select id="f-country"><option value="">' + esc(t.all) + "</option>" +
-    TAD_COUNTRIES.map((c) => '<option value="' + c.id + '">' + esc(COUNTRY_LABELS[lang][c.id] || c.label) + "</option>").join("") + "</select></div>" +
-    '<div><label class="fld" for="f-region" id="f-region-label">' + esc(REGION_TYPE_LABEL[lang].all) + '</label><select id="f-region"></select></div>' +
+    countries.map((c) => '<option value="' + esc(c.id) + '">' + esc(c.name[lang]) + "</option>").join("") + "</select></div>" +
+    '<div><label class="fld" for="f-region" id="f-region-label">' + esc(regionLabelFor("", lang)) + '</label><select id="f-region"></select></div>' +
     '<div><label class="fld" for="f-road">' + esc(t.mostlyDrive) + '</label><select id="f-road"><option value="">' + esc(t.all) + "</option>" +
     TAD_ROADS.map((r) => '<option value="' + r.id + '">' + esc(ROAD_LABELS[lang][r.id] || r.label) + "</option>").join("") + "</select></div>" +
     "</div>" +
@@ -80,16 +96,18 @@ export function mountResults(root) {
     vSel.innerHTML = state.versions.map((v) => '<option value="' + esc(v.id) + '"' + (v.id === state.version ? " selected" : "") + ">" + esc(versionLabel(v, state.country)) + "</option>").join("");
   }
   function renderRegions() {
-    $("#f-region-label").textContent = state.country === "DE"
-      ? REGION_TYPE_LABEL[lang].DE
-      : state.country === "CH"
-        ? REGION_TYPE_LABEL[lang].CH
-        : REGION_TYPE_LABEL[lang].all;
-    const opt = (r) => '<option value="' + esc(r) + '"' + (r === state.region ? " selected" : "") + ">" + esc(r) + "</option>";
-    rSel.innerHTML = '<option value="">' + esc(t.all) + "</option>" + (state.country
-      ? TAD_REGIONS[state.country].map(opt).join("")
-      : '<optgroup label="' + esc(COUNTRY_LABELS[lang].DE) + '">' + TAD_REGIONS.DE.map(opt).join("") +
-        '</optgroup><optgroup label="' + esc(COUNTRY_LABELS[lang].CH) + '">' + TAD_REGIONS.CH.map(opt).join("") + "</optgroup>");
+    $("#f-region-label").textContent = regionLabelFor(state.country, lang);
+    const opt = (r) => '<option value="' + esc(r.id) + '"' + (r.id === state.region ? " selected" : "") + ">" + esc(r[lang]) + "</option>";
+    if (state.country && COUNTRY_BY_ID[state.country]) {
+      const sorted = [...COUNTRY_BY_ID[state.country].regions].sort((a, b) => a[lang].localeCompare(b[lang], lang));
+      rSel.innerHTML = '<option value="">' + esc(t.all) + "</option>" + sorted.map(opt).join("");
+    } else {
+      rSel.innerHTML = '<option value="">' + esc(t.all) + "</option>" +
+        countries.map((c) => {
+          const sorted = [...c.regions].sort((a, b) => a[lang].localeCompare(b[lang], lang));
+          return '<optgroup label="' + esc(c.name[lang]) + '">' + sorted.map(opt).join("") + "</optgroup>";
+        }).join("");
+    }
   }
   renderVersions();
   renderRegions();
@@ -124,6 +142,9 @@ export function mountResults(root) {
         ? '<p class="stat">' + esc(t.tooFewVotes(u.total)) + "</p>"
         : '<div class="unsup-inline"><span class="readiness-badge tone-' + verdict.tone + '">' + esc(verdict.label) + '</span><p class="stat">' + esc(t.unsupLine(u.jaPercent, u.ja, u.total)) + "</p></div>") +
       "</div>";
+    html += '<div class="card"><h2 style="font-size:21px">' + esc(generalLabel) + "</h2>" +
+      '<p class="scale-note">' + esc(generalSubtitle) + "</p>" +
+      '<button type="button" class="linkbtn" data-comments="' + GENERAL_CRITERION_ID + '">' + esc(generalLabel) + "</button></div>";
     for (const group of TAD_GROUPS) {
       html += '<div class="group"><h3>' + esc(groupLabel(group, lang)) + '</h3><ul class="crit-list">' +
         TAD_CRITERIA.filter((c) => c.group === group).map((item) => {
@@ -154,7 +175,7 @@ export function mountResults(root) {
   rSel.addEventListener("change", () => {
     state.region = rSel.value;
     if (state.region) {
-      const country = Object.keys(TAD_REGIONS).find((id) => TAD_REGIONS[id].includes(state.region));
+      const country = findCountryForRegion(state.region);
       if (country) { state.country = country; cSel.value = country; }
       renderRegions();
       renderVersions();
@@ -169,12 +190,14 @@ export function mountResults(root) {
   });
 
   async function openComments(criterionId, opener) {
-    const item = TAD_CRITERIA.find((c) => c.id === criterionId);
-    const critLabel = item ? criterionText(item.id, item.text, lang) : "";
+    const isGeneral = criterionId === GENERAL_CRITERION_ID;
+    const item = isGeneral ? null : TAD_CRITERIA.find((c) => c.id === criterionId);
+    const critLabel = isGeneral ? generalSubtitle : (item ? criterionText(item.id, item.text, lang) : "");
+    const dlgTitle = isGeneral ? generalLabel : t.comments;
     const dlg = document.createElement("dialog");
     dlg.className = "cmt";
     dlg.setAttribute("aria-labelledby", "tad-comments-title");
-    dlg.innerHTML = '<div class="dlg-head"><h2 id="tad-comments-title">' + esc(t.comments) + '</h2><button type="button" class="chip" data-close>' + esc(t.close) + "</button></div>" +
+    dlg.innerHTML = '<div class="dlg-head"><h2 id="tad-comments-title">' + esc(dlgTitle) + '</h2><button type="button" class="chip" data-close>' + esc(t.close) + "</button></div>" +
       '<p class="scale-note">' + esc(critLabel) + '</p><div data-list><p class="scale-note">' + esc(t.loadingComments) + "</p></div>";
     document.body.appendChild(dlg);
     dlg.querySelector("[data-close]").addEventListener("click", () => dlg.close());
@@ -197,7 +220,11 @@ export function mountResults(root) {
       setCommentCount(opener, collected.length);
       dlg.querySelector("[data-list]").innerHTML = collected.length === 0
         ? '<p class="scale-note">' + esc(t.noComments) + "</p>"
-        : '<ul class="cmt-list">' + collected.map((c) => '<li><p>' + esc(c.comment) + '</p><p class="meta">' + esc(c.region) + " · " + esc(ROAD_LABELS[lang][c.road] || c.road) + "</p></li>").join("") + "</ul>";
+        : '<ul class="cmt-list">' + collected.map((c) => {
+            const cCountry = c.country || state.country || findCountryForRegion(c.region) || "";
+            const rName = cCountry ? regionDisplayName(cCountry, c.region, lang) : c.region;
+            return '<li><p>' + esc(c.comment) + '</p><p class="meta">' + esc(rName) + " · " + esc(ROAD_LABELS[lang][c.road] || c.road) + "</p></li>";
+          }).join("") + "</ul>";
     } catch {
       dlg.querySelector("[data-list]").innerHTML = '<p class="scale-note">' + esc(t.noComments) + "</p>";
     }
