@@ -9,10 +9,53 @@ import {
 import {
   ROAD_LABELS, UI, criterionText, getLang, groupLabel,
 } from "./i18n";
+import { formatRecoveryCode, normalizeRecoveryCode, recoveryLink } from "./recovery";
+
+const RECOVERY_TEXT = {
+  de: {
+    title: "Meine Bewertung abrufen",
+    note: "Hast du schon einmal bewertet und deinen persönlichen Code gespeichert? Gib ihn hier ein, dann wird deine Bewertung geladen und du kannst sie ansehen oder ändern.",
+    label: "Persönlicher Code",
+    placeholder: "TAD-XXXX-XXXX-XXXX",
+    button: "Abrufen",
+    loading: "Bewertung wird geladen ...",
+    loaded: "Deine gespeicherte Bewertung wurde geladen. Du kannst sie ansehen oder ändern und erneut absenden. Dabei wird die bisherige Bewertung überschrieben.",
+    notFound: "Code nicht gefunden. Bitte prüfe, ob du ihn richtig eingegeben hast.",
+    limited: "Zu viele Versuche. Bitte warte ein paar Minuten und versuche es dann noch einmal.",
+    error: "Die Bewertung konnte gerade nicht abgerufen werden. Bitte versuche es später noch einmal.",
+    empty: "Bitte gib deinen persönlichen Code ein.",
+    boxTitle: "Dein persönlicher Code",
+    boxNote: "Mit diesem Code kannst du deine Bewertung später auf jedem Gerät abrufen und ändern. Bewahre ihn gut auf, wer ihn hat, kann die Bewertung ändern.",
+    linkLabel: "Dein persönlicher Link",
+    copy: "Kopieren",
+    copied: "Kopiert",
+    copyFail: "Bitte markieren und kopieren",
+  },
+  en: {
+    title: "Retrieve my rating",
+    note: "Have you rated before and saved your personal code? Enter it here to load your rating so you can view or change it.",
+    label: "Personal code",
+    placeholder: "TAD-XXXX-XXXX-XXXX",
+    button: "Retrieve",
+    loading: "Loading your rating ...",
+    loaded: "Your saved rating has been loaded. You can view or change it and submit it again. This will overwrite your previous rating.",
+    notFound: "Code not found. Please check that you entered it correctly.",
+    limited: "Too many attempts. Please wait a few minutes and try again.",
+    error: "Your rating could not be retrieved right now. Please try again later.",
+    empty: "Please enter your personal code.",
+    boxTitle: "Your personal code",
+    boxNote: "With this code you can retrieve and change your rating later on any device. Keep it safe, whoever has the code can change the rating.",
+    linkLabel: "Your personal link",
+    copy: "Copy",
+    copied: "Copied",
+    copyFail: "Please select and copy",
+  },
+};
 
 export function mountForm(root) {
   const lang = getLang();
   const t = UI[lang];
+  const rt = RECOVERY_TEXT[lang];
   const generalTitle = lang === "en" ? "General comment on this version" : "Allgemeiner Kommentar zu dieser Version";
   const generalNote = lang === "en"
     ? "Optional overall impression of this TAD version (plain text, max " + TAD_COMMENT_MAX + " characters)."
@@ -29,10 +72,23 @@ export function mountForm(root) {
     generalComment: "",
     missing: [],
     busy: false,
+    recoveryCode: "",
+    recoveredVersion: "",
   };
 
   root.innerHTML =
     '<div class="stack">' +
+    '<section class="card recover" id="tad-recover"><h2 id="recover-title">' + esc(rt.title) + "</h2>" +
+    '<p class="scale-note">' + esc(rt.note) + "</p>" +
+    '<form class="recover-form" id="recover-form" novalidate>' +
+    '<label class="fld" for="recover-code">' + esc(rt.label) + "</label>" +
+    '<div class="recover-row">' +
+    '<input type="text" id="recover-code" name="code" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="40" placeholder="' + esc(rt.placeholder) + '">' +
+    '<button type="submit" class="btn s" id="recover-submit">' + esc(rt.button) + "</button>" +
+    "</div></form>" +
+    '<p class="msg-ok" id="recover-status" role="status" hidden></p>' +
+    '<p class="msg-err" id="recover-error" role="alert" hidden></p>' +
+    "</section>" +
     '<section class="card"><h2>' + esc(t.chooseVersion) + "</h2>" +
     '<label class="fld" for="tad-version">' + esc(t.tadVersion) + "</label>" +
     '<select id="tad-version"></select></section>' +
@@ -77,6 +133,7 @@ export function mountForm(root) {
     '<textarea id="tad-general-comment" maxlength="' + TAD_COMMENT_MAX + '"></textarea></div>' +
     '<p class="msg-err" id="form-error" role="alert" hidden></p>' +
     '<p class="msg-ok" id="form-status" role="status" hidden></p>' +
+    '<div class="code-box" id="recovery-box" role="region" aria-labelledby="recovery-box-title" hidden></div>' +
     '<div><button type="button" class="btn p" id="form-submit">' + esc(t.submit) + "</button></div>" +
     "</section></div>";
 
@@ -194,6 +251,153 @@ export function mountForm(root) {
   };
   ["input", "change", "click"].forEach((type) => root.addEventListener(type, markStarted, { capture: true }));
 
+
+  function showRecoverStatus(text) {
+    const el = $("#recover-status");
+    el.textContent = text;
+    el.hidden = !text;
+  }
+  function showRecoverError(text) {
+    const el = $("#recover-error");
+    el.textContent = text;
+    el.hidden = !text;
+  }
+
+  function applyVote(vote) {
+    if (vote.version && state.versions.some((v) => v.id === vote.version)) state.versionId = vote.version;
+    state.country = typeof vote.country === "string" ? vote.country : "";
+    state.region = typeof vote.region === "string" ? vote.region : "";
+    state.road = typeof vote.road === "string" ? vote.road : "";
+    state.unsupervised = vote.unsupervised === "ja" || vote.unsupervised === "nein" ? vote.unsupervised : "";
+    state.generalComment = typeof vote.generalComment === "string" ? vote.generalComment.slice(0, TAD_COMMENT_MAX) : "";
+    state.ratings = emptyRatings();
+    const ratings = vote.ratings && typeof vote.ratings === "object" ? vote.ratings : {};
+    TAD_CRITERIA.forEach((c) => {
+      const entry = ratings[c.id];
+      if (!entry || typeof entry !== "object") return;
+      const score = entry.score;
+      state.ratings[c.id].score = Number.isInteger(score) && score >= 0 && score <= 10 ? score : null;
+      state.ratings[c.id].comment = typeof entry.comment === "string" ? entry.comment.slice(0, TAD_COMMENT_MAX) : "";
+    });
+    state.missing = [];
+    ["tad-country", "tad-region", "tad-road", "tad-unsupervised"].forEach((id) => {
+      const el = document.getElementById(id);
+      el.classList.remove("missing");
+      el.removeAttribute("aria-invalid");
+    });
+    renderCountries();
+    renderRegions();
+    renderVersions();
+    root.querySelectorAll("[data-road]").forEach((x) => x.setAttribute("aria-pressed", String(x.dataset.road === state.road)));
+    root.querySelectorAll("[data-unsup]").forEach((x) => x.setAttribute("aria-pressed", String(x.dataset.unsup === state.unsupervised)));
+    TAD_CRITERIA.forEach((c) => {
+      renderCrit(c.id);
+      const ta = document.getElementById("comment-" + c.id);
+      if (ta) ta.value = state.ratings[c.id].comment;
+    });
+    generalInput.value = state.generalComment;
+  }
+
+  async function retrieve(raw) {
+    showRecoverStatus("");
+    showRecoverError("");
+    const input = $("#recover-code");
+    if (!String(raw ?? "").trim()) {
+      showRecoverError(rt.empty);
+      input.focus();
+      return false;
+    }
+    const normalized = normalizeRecoveryCode(raw);
+    if (!normalized) {
+      showRecoverError(rt.notFound);
+      return false;
+    }
+    const code = formatRecoveryCode(normalized);
+    input.value = code;
+    const button = $("#recover-submit");
+    button.disabled = true;
+    showRecoverStatus(rt.loading);
+    try {
+      const url = apiOrigin() + "/api/tad?op=recover&code=" + encodeURIComponent(code) + "&version=" + encodeURIComponent(state.versionId);
+      const response = await fetch(url, { method: "GET" });
+      if (response.status === 404 || response.status === 400) {
+        showRecoverStatus("");
+        showRecoverError(rt.notFound);
+        return false;
+      }
+      if (response.status === 429) {
+        showRecoverStatus("");
+        showRecoverError(rt.limited);
+        return false;
+      }
+      if (!response.ok) {
+        showRecoverStatus("");
+        showRecoverError(rt.error);
+        return false;
+      }
+      const vote = await response.json();
+      applyVote(vote);
+      state.recoveryCode = code;
+      state.recoveredVersion = vote.version || state.versionId;
+      showStatus("");
+      showError("");
+      $("#recovery-box").hidden = true;
+      showRecoverStatus(rt.loaded);
+      return true;
+    } catch {
+      showRecoverStatus("");
+      showRecoverError(rt.error);
+      return false;
+    } finally {
+      button.disabled = false;
+    }
+  }
+
+  $("#recover-form").addEventListener("submit", (e) => {
+    e.preventDefault();
+    retrieve($("#recover-code").value);
+  });
+
+  async function copyText(text, button) {
+    let ok = false;
+    try {
+      await navigator.clipboard.writeText(text);
+      ok = true;
+    } catch {
+      try {
+        const ta = document.createElement("textarea");
+        ta.value = text;
+        ta.setAttribute("readonly", "");
+        ta.style.position = "fixed";
+        ta.style.opacity = "0";
+        document.body.appendChild(ta);
+        ta.select();
+        ok = document.execCommand("copy");
+        ta.remove();
+      } catch {
+        ok = false;
+      }
+    }
+    button.textContent = ok ? rt.copied : rt.copyFail;
+    setTimeout(() => { button.textContent = rt.copy; }, 2000);
+  }
+
+  function showRecoveryBox(code) {
+    const box = $("#recovery-box");
+    const link = recoveryLink(code, lang);
+    box.innerHTML =
+      '<h2 id="recovery-box-title">' + esc(rt.boxTitle) + "</h2>" +
+      '<div class="code-row"><code class="code-value" id="recovery-code-value">' + esc(code) + "</code>" +
+      '<button type="button" class="btn s code-copy" data-copy="code">' + esc(rt.copy) + "</button></div>" +
+      '<p class="code-link-label">' + esc(rt.linkLabel) + "</p>" +
+      '<div class="code-row"><a class="code-link" id="recovery-link-value" href="' + esc(link) + '">' + esc(link) + "</a>" +
+      '<button type="button" class="btn s code-copy" data-copy="link">' + esc(rt.copy) + "</button></div>" +
+      '<p class="code-note">' + esc(rt.boxNote) + "</p>";
+    box.hidden = false;
+    box.querySelector('[data-copy="code"]').addEventListener("click", (e) => copyText(code, e.currentTarget));
+    box.querySelector('[data-copy="link"]').addEventListener("click", (e) => copyText(link, e.currentTarget));
+  }
+
   $("#form-submit").addEventListener("click", async () => {
     showError("");
     showStatus("");
@@ -236,6 +440,7 @@ export function mountForm(root) {
           unsupervised: state.unsupervised,
           generalComment: state.generalComment,
           ratings: state.ratings,
+          ...(state.recoveryCode && state.recoveredVersion === state.versionId ? { recoveryCode: state.recoveryCode } : {}),
         }),
       });
       const body = await response.json().catch(() => ({}));
@@ -244,6 +449,13 @@ export function mountForm(root) {
       if (state.region) voteParams.region = state.region;
       trackEvent("tad_vote_submitted", voteParams);
       showStatus(body.updated ? t.savedUpdate : t.savedNew);
+      const issued = typeof body.recoveryCode === "string" ? normalizeRecoveryCode(body.recoveryCode) : null;
+      if (issued) {
+        const code = formatRecoveryCode(issued);
+        state.recoveryCode = code;
+        state.recoveredVersion = state.versionId;
+        showRecoveryBox(code);
+      }
     } catch (err) {
       showError(err instanceof Error && !(err instanceof TypeError) ? err.message : t.saveError);
     } finally {
@@ -252,7 +464,7 @@ export function mountForm(root) {
     }
   });
 
-  fetch(apiOrigin() + "/api/tad?op=config")
+  const configReady = fetch(apiOrigin() + "/api/tad?op=config")
     .then((r) => r.json())
     .then((config) => {
       if (applyConfigCatalog(config)) {
@@ -266,4 +478,12 @@ export function mountForm(root) {
       }
     })
     .catch(() => undefined);
+
+  const urlCode = new URLSearchParams(location.search).get("code");
+  if (urlCode !== null && urlCode.trim()) {
+    $("#recover-code").value = urlCode.trim();
+    configReady.catch(() => undefined).then(() => retrieve(urlCode)).then((ok) => {
+      if (ok) scrollToField("tad-recover");
+    });
+  }
 }
