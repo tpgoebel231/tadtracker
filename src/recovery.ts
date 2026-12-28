@@ -23,3 +23,53 @@ export function formatRecoveryCode(normalized: string): string {
 export function recoveryLink(code: string, lang: string): string {
   return "https://tadtracker.org" + (lang === "en" ? "/en/rate/" : "/bewerten/") + "?code=" + encodeURIComponent(code);
 }
+
+/** localStorage key prefix; the full key is tadtracker.recoveryCode.<version>. */
+export const RECOVERY_STORAGE_PREFIX = "tadtracker.recoveryCode.";
+
+type StorageLike = Pick<Storage, "getItem" | "setItem" | "removeItem">;
+
+function storageKey(version: string): string {
+  return RECOVERY_STORAGE_PREFIX + version;
+}
+
+function browserStorage(): StorageLike | null {
+  try {
+    return typeof window !== "undefined" ? window.localStorage : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Stored code for a version in display form (TAD-XXXX-XXXX-XXXX), or "" if none or invalid. */
+export function readStoredRecoveryCode(version: string, storage: StorageLike | null = browserStorage()): string {
+  if (!storage || !version) return "";
+  try {
+    const normalized = normalizeRecoveryCode(storage.getItem(storageKey(version)));
+    return normalized ? formatRecoveryCode(normalized) : "";
+  } catch {
+    return "";
+  }
+}
+
+/** Remember a code for a version. Returns the stored display form, or "" if the code is invalid. */
+export function storeRecoveryCode(version: string, code: unknown, storage: StorageLike | null = browserStorage()): string {
+  const normalized = normalizeRecoveryCode(code);
+  if (!storage || !version || !normalized) return "";
+  const formatted = formatRecoveryCode(normalized);
+  try {
+    storage.setItem(storageKey(version), formatted);
+  } catch {
+    /* storage blocked: nothing to remember */
+  }
+  return formatted;
+}
+
+export function forgetStoredRecoveryCode(version: string, storage: StorageLike | null = browserStorage()): void {
+  if (!storage || !version) return;
+  try {
+    storage.removeItem(storageKey(version));
+  } catch {
+    /* ignore */
+  }
+}
