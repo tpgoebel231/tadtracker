@@ -9,7 +9,9 @@ import {
 import {
   ROAD_LABELS, UI, criterionText, getLang, groupLabel,
 } from "./i18n";
-import { formatRecoveryCode, normalizeRecoveryCode, recoveryLink } from "./recovery";
+import {
+  forgetStoredRecoveryCode, formatRecoveryCode, normalizeRecoveryCode, readStoredRecoveryCode, recoveryLink, storeRecoveryCode,
+} from "./recovery";
 
 const RECOVERY_TEXT = {
   de: {
@@ -30,6 +32,9 @@ const RECOVERY_TEXT = {
     copy: "Kopieren",
     copied: "Kopiert",
     copyFail: "Bitte markieren und kopieren",
+    storedLabel: "Dein Code für diese Version:",
+    storedLoad: "Meine Bewertung laden",
+    storedNote: "Dieser Browser hat deinen Code für diese Version gespeichert.",
   },
   en: {
     title: "Retrieve my rating",
@@ -49,6 +54,9 @@ const RECOVERY_TEXT = {
     copy: "Copy",
     copied: "Copied",
     copyFail: "Please select and copy",
+    storedLabel: "Your code for this version:",
+    storedLoad: "Load my rating",
+    storedNote: "This browser has saved your code for this version.",
   },
 };
 
@@ -78,6 +86,7 @@ export function mountForm(root) {
 
   root.innerHTML =
     '<div class="stack">' +
+    '<section class="stored-code" id="stored-code" role="region" aria-labelledby="stored-code-label" hidden></section>' +
     '<section class="card recover" id="tad-recover"><h2 id="recover-title">' + esc(rt.title) + "</h2>" +
     '<p class="scale-note">' + esc(rt.note) + "</p>" +
     '<form class="recover-form" id="recover-form" novalidate>' +
@@ -182,7 +191,7 @@ export function mountForm(root) {
   renderCountries();
   renderRegions();
 
-  versionSel.addEventListener("change", () => { state.versionId = versionSel.value; });
+  versionSel.addEventListener("change", () => { state.versionId = versionSel.value; renderStoredCode(); });
   countrySel.addEventListener("change", () => {
     state.country = countrySel.value;
     state.region = "";
@@ -298,7 +307,35 @@ export function mountForm(root) {
     generalInput.value = state.generalComment;
   }
 
-  async function retrieve(raw) {
+  function renderStoredCode() {
+    const box = $("#stored-code");
+    const code = readStoredRecoveryCode(state.versionId);
+    if (!code) {
+      box.hidden = true;
+      box.innerHTML = "";
+      return;
+    }
+    const link = recoveryLink(code, lang);
+    box.innerHTML =
+      '<p class="stored-line"><span id="stored-code-label">' + esc(rt.storedLabel) + '</span> <code class="stored-value" id="stored-code-value">' + esc(code) + "</code>" +
+      '<button type="button" class="stored-copy" data-stored-copy="code">' + esc(rt.copy) + "</button></p>" +
+      '<p class="stored-line stored-link-line"><span class="stored-link-label">' + esc(rt.linkLabel) + ':</span> <a class="stored-link" id="stored-link-value" href="' + esc(link) + '">' + esc(link) + "</a>" +
+      '<button type="button" class="stored-copy" data-stored-copy="link">' + esc(rt.copy) + "</button></p>" +
+      '<div class="stored-actions"><button type="button" class="btn s stored-load" id="stored-load">' + esc(rt.storedLoad) + "</button></div>" +
+      '<p class="stored-note">' + esc(rt.storedNote) + "</p>";
+    box.hidden = false;
+    box.querySelector('[data-stored-copy="code"]').addEventListener("click", (e) => copyText(code, e.currentTarget));
+    box.querySelector('[data-stored-copy="link"]').addEventListener("click", (e) => copyText(link, e.currentTarget));
+    $("#stored-load").addEventListener("click", async () => {
+      const load = $("#stored-load");
+      load.disabled = true;
+      $("#recover-code").value = code;
+      await retrieve(code, true);
+      if (load.isConnected) load.disabled = false;
+    });
+  }
+
+  async function retrieve(raw, fromStored = false) {
     showRecoverStatus("");
     showRecoverError("");
     const input = $("#recover-code");
@@ -309,7 +346,12 @@ export function mountForm(root) {
     }
     const normalized = normalizeRecoveryCode(raw);
     if (!normalized) {
-      showRecoverError(rt.notFound);
+      if (fromStored) {
+        forgetStoredRecoveryCode(state.versionId);
+        renderStoredCode();
+      } else {
+        showRecoverError(rt.notFound);
+      }
       return false;
     }
     const code = formatRecoveryCode(normalized);
@@ -318,10 +360,17 @@ export function mountForm(root) {
     button.disabled = true;
     showRecoverStatus(rt.loading);
     try {
-      const url = apiOrigin() + "/api/tad?op=recover&code=" + encodeURIComponent(code) + "&version=" + encodeURIComponent(state.versionId);
+      const requestedVersion = state.versionId;
+      const url = apiOrigin() + "/api/tad?op=recover&code=" + encodeURIComponent(code) + "&version=" + encodeURIComponent(requestedVersion);
       const response = await fetch(url, { method: "GET" });
       if (response.status === 404 || response.status === 400) {
         showRecoverStatus("");
+        const stored = readStoredRecoveryCode(requestedVersion);
+        if (stored && normalizeRecoveryCode(stored) === normalized) {
+          forgetStoredRecoveryCode(requestedVersion);
+          renderStoredCode();
+          if (fromStored) return false;
+        }
         showRecoverError(rt.notFound);
         return false;
       }
@@ -339,6 +388,8 @@ export function mountForm(root) {
       applyVote(vote);
       state.recoveryCode = code;
       state.recoveredVersion = vote.version || state.versionId;
+      storeRecoveryCode(state.recoveredVersion, code);
+      renderStoredCode();
       showStatus("");
       showError("");
       $("#recovery-box").hidden = true;
@@ -455,6 +506,8 @@ export function mountForm(root) {
         state.recoveryCode = code;
         state.recoveredVersion = state.versionId;
         showRecoveryBox(code);
+        storeRecoveryCode(state.versionId, code);
+        renderStoredCode();
       }
     } catch (err) {
       showError(err instanceof Error && !(err instanceof TypeError) ? err.message : t.saveError);
@@ -476,8 +529,11 @@ export function mountForm(root) {
         if (!state.versions.some((v) => v.id === state.versionId)) state.versionId = state.versions[0].id;
         renderVersions();
       }
+      renderStoredCode();
     })
     .catch(() => undefined);
+
+  renderStoredCode();
 
   const urlCode = new URLSearchParams(location.search).get("code");
   if (urlCode !== null && urlCode.trim()) {
