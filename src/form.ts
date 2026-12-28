@@ -3,8 +3,13 @@ import {
   DEFAULT_VERSIONS, TAD_COMMENT_MAX, TAD_COUNTRIES, TAD_CRITERIA, TAD_GROUPS, TAD_REGIONS, TAD_ROADS,
   TAD_UNSUPERVISED_LABEL, apiOrigin, emptyRatings, esc, getOrCreateDeviceId, versionLabel,
 } from "./data";
+import {
+  COUNTRY_LABELS, REGION_TYPE_LABEL, ROAD_LABELS, UI, criterionText, getLang, groupLabel,
+} from "./i18n";
 
 export function mountForm(root) {
+  const lang = getLang();
+  const t = UI[lang];
   const state = {
     versions: DEFAULT_VERSIONS,
     versionId: "tad-14.3.13",
@@ -19,46 +24,49 @@ export function mountForm(root) {
 
   root.innerHTML =
     '<div class="stack">' +
-    '<section class="card"><h2>Version wählen</h2>' +
-    '<label class="fld" for="tad-version">TAD-Version</label>' +
+    '<section class="card"><h2>' + esc(t.chooseVersion) + "</h2>" +
+    '<label class="fld" for="tad-version">' + esc(t.tadVersion) + "</label>" +
     '<select id="tad-version"></select></section>' +
-    '<section class="card"><h2>Wo fährst du?</h2>' +
-    '<label class="fld" for="tad-country">Land</label>' +
-    '<select id="tad-country"><option value="">Bitte wählen</option>' +
-    TAD_COUNTRIES.map((c) => '<option value="' + c.id + '">' + c.label + "</option>").join("") +
+    '<section class="card"><h2>' + esc(t.whereDrive) + "</h2>" +
+    '<label class="fld" for="tad-country">' + esc(t.country) + "</label>" +
+    '<select id="tad-country"><option value="">' + esc(t.pleaseChoose) + "</option>" +
+    TAD_COUNTRIES.map((c) => '<option value="' + c.id + '">' + esc(COUNTRY_LABELS[lang][c.id] || c.label) + "</option>").join("") +
     "</select>" +
-    '<label class="fld" for="tad-region" id="tad-region-label">Bundesland</label>' +
-    '<select id="tad-region" disabled><option value="">Bitte wählen</option></select>' +
-    '<fieldset id="tad-road" tabindex="-1"><legend class="fld">Überwiegend fahre ich</legend><div class="seg-btns">' +
-    TAD_ROADS.map((r) => '<button type="button" class="chip" data-road="' + r.id + '" aria-pressed="false">' + r.label + "</button>").join("") +
+    '<label class="fld" for="tad-region" id="tad-region-label">' + esc(REGION_TYPE_LABEL[lang].DE) + "</label>" +
+    '<select id="tad-region" disabled><option value="">' + esc(t.pleaseChoose) + "</option></select>" +
+    '<fieldset id="tad-road" tabindex="-1"><legend class="fld">' + esc(t.mostlyDrive) + '</legend><div class="seg-btns">' +
+    TAD_ROADS.map((r) => '<button type="button" class="chip" data-road="' + r.id + '" aria-pressed="false">' + esc(ROAD_LABELS[lang][r.id] || r.label) + "</button>").join("") +
     "</div></fieldset></section>" +
     '<section class="stack" style="margin-top:0">' +
-    "<div><h2>Kriterien bewerten</h2>" +
-    '<p class="scale-note">So sind die Bewertungen gedacht: 0 = vollständig unfähig, 8 = so gut wie ein Mensch, 9 = etwas besser als ein Mensch, 10 = deutlich besser als ein Mensch.</p>' +
-    '<p class="scale-note">Was du zu selten erlebt hast, markierst du als "zu selten getestet".</p></div>' +
+    "<div><h2>" + esc(t.rateCriteria) + "</h2>" +
+    '<p class="scale-note">' + esc(t.scaleNote1) + "</p>" +
+    '<p class="scale-note">' + esc(t.scaleNote2) + "</p></div>" +
     TAD_GROUPS.map((group) =>
-      '<div class="group"><h3>' + esc(group) + '</h3><ul class="crit-list">' +
-      TAD_CRITERIA.filter((c) => c.group === group).map((item) =>
-        '<li class="crit" data-crit="' + item.id + '"><p class="crit-text" id="crit-' + item.id + '">' + esc(item.text) + "</p>" +
-        '<div class="scores" role="group" aria-labelledby="crit-' + item.id + '">' +
-        Array.from({ length: 11 }, (_, s) =>
-          '<button type="button" class="score" data-score="' + s + '" aria-pressed="false" aria-label="' + esc(item.text) + ": " + s + '">' + s + "</button>",
-        ).join("") +
-        "</div>" +
-        '<div><button type="button" class="rare" data-rare aria-pressed="true">zu selten getestet</button></div>' +
-        '<label class="clabel" for="comment-' + item.id + '">Kommentar (optional, höchstens ' + TAD_COMMENT_MAX + " Zeichen)</label>" +
-        '<textarea id="comment-' + item.id + '" maxlength="' + TAD_COMMENT_MAX + '"></textarea></li>',
-      ).join("") +
+      '<div class="group"><h3>' + esc(groupLabel(group, lang)) + '</h3><ul class="crit-list">' +
+      TAD_CRITERIA.filter((c) => c.group === group).map((item) => {
+        const label = criterionText(item.id, item.text, lang);
+        return (
+          '<li class="crit" data-crit="' + item.id + '"><p class="crit-text" id="crit-' + item.id + '">' + esc(label) + "</p>" +
+          '<div class="scores" role="group" aria-labelledby="crit-' + item.id + '">' +
+          Array.from({ length: 11 }, (_, s) =>
+            '<button type="button" class="score" data-score="' + s + '" aria-pressed="false" aria-label="' + esc(label) + ": " + s + '">' + s + "</button>",
+          ).join("") +
+          "</div>" +
+          '<div><button type="button" class="rare" data-rare aria-pressed="true">' + esc(t.rareBtn) + "</button></div>" +
+          '<label class="clabel" for="comment-' + item.id + '">' + esc(t.commentLabel(TAD_COMMENT_MAX)) + "</label>" +
+          '<textarea id="comment-' + item.id + '" maxlength="' + TAD_COMMENT_MAX + '"></textarea></li>'
+        );
+      }).join("") +
       "</ul></div>",
     ).join("") +
     '<div class="card unsup" id="tad-unsupervised" tabindex="-1"><h3 id="unsup-title">' + TAD_UNSUPERVISED_LABEL + "</h3>" +
-    '<p class="scale-note">Hältst du diese Version für bereit, ohne Aufsicht zu fahren? Das ist eine Ja/Nein-Frage, keine Note.</p>' +
+    '<p class="scale-note">' + esc(t.unsupNote) + "</p>" +
     '<div class="seg-btns" role="group" aria-labelledby="unsup-title">' +
-    '<button type="button" class="chip" data-unsup="ja" aria-pressed="false">Ja</button>' +
-    '<button type="button" class="chip" data-unsup="nein" aria-pressed="false">Nein</button></div></div>' +
+    '<button type="button" class="chip" data-unsup="ja" aria-pressed="false">' + esc(t.yes) + "</button>" +
+    '<button type="button" class="chip" data-unsup="nein" aria-pressed="false">' + esc(t.no) + "</button></div></div>" +
     '<p class="msg-err" id="form-error" role="alert" hidden></p>' +
     '<p class="msg-ok" id="form-status" role="status" hidden></p>' +
-    '<div><button type="button" class="btn p" id="form-submit">Stimme speichern</button></div>' +
+    '<div><button type="button" class="btn p" id="form-submit">' + esc(t.submit) + "</button></div>" +
     "</section></div>";
 
   const $ = (sel) => root.querySelector(sel);
@@ -72,10 +80,10 @@ export function mountForm(root) {
       .join("");
   }
   function renderRegions() {
-    $("#tad-region-label").textContent = state.country === "CH" ? "Kanton" : "Bundesland";
+    $("#tad-region-label").textContent = state.country === "CH" ? REGION_TYPE_LABEL[lang].CH : REGION_TYPE_LABEL[lang].DE;
     const opts = state.country ? TAD_REGIONS[state.country] : [];
     regionSel.disabled = !state.country;
-    regionSel.innerHTML = '<option value="">Bitte wählen</option>' +
+    regionSel.innerHTML = '<option value="">' + esc(t.pleaseChoose) + "</option>" +
       opts.map((r) => '<option value="' + esc(r) + '"' + (r === state.region ? " selected" : "") + ">" + esc(r) + "</option>").join("");
   }
   function clearMissing(id) {
@@ -178,7 +186,9 @@ export function mountForm(root) {
       }
     });
     if (open.length || !state.country || !state.road) {
-      showError("Bitte Land, Region, überwiegend gefahrene Straßen und die Ja/Nein-Frage ausfüllen.");
+      showError(lang === "en"
+        ? "Please fill in country, region, primary road type and the Yes/No question."
+        : "Bitte Land, Region, überwiegend gefahrene Straßen und die Ja/Nein-Frage ausfüllen.");
       if (open[0]) scrollToField(open[0]);
       return;
     }
@@ -200,13 +210,13 @@ export function mountForm(root) {
         }),
       });
       const body = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(body.message || "Die Stimme konnte nicht gespeichert werden.");
+      if (!response.ok) throw new Error(body.message || t.saveError);
       const voteParams: Record<string, string> = { version: state.versionId, country: state.country };
       if (state.region) voteParams.region = state.region;
       trackEvent("tad_vote_submitted", voteParams);
-      showStatus(body.updated ? "Deine Stimme wurde aktualisiert." : "Danke, deine Stimme ist gespeichert.");
+      showStatus(body.updated ? t.savedUpdate : t.savedNew);
     } catch (err) {
-      showError(err instanceof Error && !(err instanceof TypeError) ? err.message : "Die Stimme konnte nicht gespeichert werden.");
+      showError(err instanceof Error && !(err instanceof TypeError) ? err.message : t.saveError);
     } finally {
       state.busy = false;
       submit.disabled = false;

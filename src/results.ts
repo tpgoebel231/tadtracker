@@ -2,11 +2,15 @@ import {
   DEFAULT_VERSIONS, TAD_COUNTRIES, TAD_CRITERIA, TAD_GROUPS, TAD_REGIONS, TAD_ROADS, TAD_UNSUPERVISED_LABEL,
   apiOrigin, esc, versionLabel,
 } from "./data";
+import {
+  COUNTRY_LABELS, REGION_TYPE_LABEL, ROAD_LABELS, UI, criterionText, getLang, groupLabel,
+} from "./i18n";
+import { getReadinessVerdict } from "./readiness";
 
-async function apiGet(path) {
+async function apiGet(path, fallbackMsg) {
   const response = await fetch(apiOrigin() + path);
   const body = await response.json().catch(() => ({}));
-  if (!response.ok) throw new Error(body.message || "Die Bewertung konnte nicht geladen werden.");
+  if (!response.ok) throw new Error(body.message || fallbackMsg);
   return body;
 }
 
@@ -16,9 +20,7 @@ function barClass(mean) {
   return "high";
 }
 
-// Number of comments per criterion for the current filter selection, so each
-// "Kommentare" link can show its count, e.g. "Kommentare (2)".
-async function countComments(criterionId, state) {
+async function countComments(criterionId, state, fallbackMsg) {
   let total = 0;
   let offset = 0;
   for (;;) {
@@ -26,47 +28,47 @@ async function countComments(criterionId, state) {
     if (state.country) params.set("country", state.country);
     if (state.region) params.set("region", state.region);
     if (state.road) params.set("road", state.road);
-    const page = await apiGet("/api/tad?" + params.toString());
+    const page = await apiGet("/api/tad?" + params.toString(), fallbackMsg);
     total += Array.isArray(page.items) ? page.items.length : 0;
     if (page.nextOffset == null) return total;
     offset = page.nextOffset;
   }
 }
 
-function setCommentCount(button, count) {
-  if (button && button.isConnected) button.textContent = "Kommentare (" + count + ")";
-}
-
-async function fillCommentCounts(root, state, isCurrent) {
-  const buttons = Array.from(root.querySelectorAll("[data-comments]"));
-  let next = 0;
-  const worker = async () => {
-    while (next < buttons.length) {
-      const b = buttons[next++];
-      try {
-        const n = await countComments(b.dataset.comments, state);
-        if (isCurrent()) setCommentCount(b, n);
-      } catch {
-        // Count unavailable: keep the plain "Kommentare" label.
-      }
-    }
-  };
-  await Promise.all([worker(), worker(), worker(), worker()]);
-}
-
-const ROAD_LABEL = Object.fromEntries(TAD_ROADS.map((r) => [r.id, r.label]));
-
 export function mountResults(root) {
+  const lang = getLang();
+  const t = UI[lang];
   const state = { versions: DEFAULT_VERSIONS, version: "tad-14.3.13", country: "", region: "", road: "" };
+
+  function setCommentCount(button, count) {
+    if (button && button.isConnected) button.textContent = t.commentsCount(count);
+  }
+
+  async function fillCommentCounts(container, snap, isCurrent) {
+    const buttons = Array.from(container.querySelectorAll("[data-comments]"));
+    let next = 0;
+    const worker = async () => {
+      while (next < buttons.length) {
+        const b = buttons[next++];
+        try {
+          const n = await countComments(b.dataset.comments, snap, t.loadError);
+          if (isCurrent()) setCommentCount(b, n);
+        } catch {
+          // Count unavailable: keep the plain label.
+        }
+      }
+    };
+    await Promise.all([worker(), worker(), worker(), worker()]);
+  }
 
   root.innerHTML =
     '<div class="card filters">' +
-    '<div><label class="fld" for="f-version" style="margin-top:0">Version</label><select id="f-version"></select></div>' +
-    '<div><label class="fld" for="f-country">Land</label><select id="f-country"><option value="">Alle</option>' +
-    TAD_COUNTRIES.map((c) => '<option value="' + c.id + '">' + c.label + "</option>").join("") + "</select></div>" +
-    '<div><label class="fld" for="f-region" id="f-region-label">Bundesland / Kanton</label><select id="f-region"></select></div>' +
-    '<div><label class="fld" for="f-road">Überwiegend fahre ich</label><select id="f-road"><option value="">Alle</option>' +
-    TAD_ROADS.map((r) => '<option value="' + r.id + '">' + r.label + "</option>").join("") + "</select></div>" +
+    '<div><label class="fld" for="f-version" style="margin-top:0">' + esc(t.version) + '</label><select id="f-version"></select></div>' +
+    '<div><label class="fld" for="f-country">' + esc(t.country) + '</label><select id="f-country"><option value="">' + esc(t.all) + "</option>" +
+    TAD_COUNTRIES.map((c) => '<option value="' + c.id + '">' + esc(COUNTRY_LABELS[lang][c.id] || c.label) + "</option>").join("") + "</select></div>" +
+    '<div><label class="fld" for="f-region" id="f-region-label">' + esc(REGION_TYPE_LABEL[lang].all) + '</label><select id="f-region"></select></div>' +
+    '<div><label class="fld" for="f-road">' + esc(t.mostlyDrive) + '</label><select id="f-road"><option value="">' + esc(t.all) + "</option>" +
+    TAD_ROADS.map((r) => '<option value="' + r.id + '">' + esc(ROAD_LABELS[lang][r.id] || r.label) + "</option>").join("") + "</select></div>" +
     "</div>" +
     '<p class="msg-err" id="results-error" role="alert" hidden style="margin-top:16px"></p>' +
     '<div id="results-body" class="stack" aria-live="polite"></div>';
@@ -78,11 +80,16 @@ export function mountResults(root) {
     vSel.innerHTML = state.versions.map((v) => '<option value="' + esc(v.id) + '"' + (v.id === state.version ? " selected" : "") + ">" + esc(versionLabel(v, state.country)) + "</option>").join("");
   }
   function renderRegions() {
-    $("#f-region-label").textContent = state.country === "DE" ? "Bundesland" : state.country === "CH" ? "Kanton" : "Bundesland / Kanton";
+    $("#f-region-label").textContent = state.country === "DE"
+      ? REGION_TYPE_LABEL[lang].DE
+      : state.country === "CH"
+        ? REGION_TYPE_LABEL[lang].CH
+        : REGION_TYPE_LABEL[lang].all;
     const opt = (r) => '<option value="' + esc(r) + '"' + (r === state.region ? " selected" : "") + ">" + esc(r) + "</option>";
-    rSel.innerHTML = '<option value="">Alle</option>' + (state.country
+    rSel.innerHTML = '<option value="">' + esc(t.all) + "</option>" + (state.country
       ? TAD_REGIONS[state.country].map(opt).join("")
-      : '<optgroup label="Deutschland">' + TAD_REGIONS.DE.map(opt).join("") + '</optgroup><optgroup label="Schweiz">' + TAD_REGIONS.CH.map(opt).join("") + "</optgroup>");
+      : '<optgroup label="' + esc(COUNTRY_LABELS[lang].DE) + '">' + TAD_REGIONS.DE.map(opt).join("") +
+        '</optgroup><optgroup label="' + esc(COUNTRY_LABELS[lang].CH) + '">' + TAD_REGIONS.CH.map(opt).join("") + "</optgroup>");
   }
   renderVersions();
   renderRegions();
@@ -97,32 +104,33 @@ export function mountResults(root) {
     if (state.region) params.set("region", state.region);
     if (state.road) params.set("road", state.road);
     try {
-      const data = await apiGet("/api/tad?" + params.toString());
+      const data = await apiGet("/api/tad?" + params.toString(), t.loadError);
       if (mine !== token) return;
       render(data);
     } catch (e) {
       if (mine !== token) return;
       $("#results-body").innerHTML = "";
-      err.textContent = e instanceof TypeError ? "Die Bewertungen konnten nicht geladen werden." : (e.message || "Ergebnisse nicht verfügbar.");
+      err.textContent = e instanceof TypeError ? t.loadError : (e.message || t.unavailable);
       err.hidden = false;
     }
   }
 
   function render(results) {
-    const u = results.unsupervised || {};
-    let html = '<p class="count">' + results.voteCount + " " + (results.voteCount === 1 ? "Stimme" : "Stimmen") + " in dieser Auswahl.</p>";
+    const u = results.unsupervised || { ja: 0, nein: 0, total: 0, jaPercent: null, hidden: false };
+    const verdict = getReadinessVerdict(u.jaPercent, Number(u.ja || 0), Number(u.total || 0), Boolean(u.hidden), lang);
+    let html = '<p class="count">' + esc(t.votesCount(results.voteCount)) + "</p>";
     html += '<div class="card"><h2 style="font-size:21px">' + TAD_UNSUPERVISED_LABEL + "</h2>" +
       (u.hidden
-        ? '<p class="stat">n = ' + u.total + ", zu wenig Stimmen</p>"
-        : '<p class="stat">Ja: ' + u.jaPercent + " Prozent (" + u.ja + " von " + u.total + ")</p>") +
+        ? '<p class="stat">' + esc(t.tooFewVotes(u.total)) + "</p>"
+        : '<div class="unsup-inline"><span class="readiness-badge tone-' + verdict.tone + '">' + esc(verdict.label) + '</span><p class="stat">' + esc(t.unsupLine(u.jaPercent, u.ja, u.total)) + "</p></div>") +
       "</div>";
     for (const group of TAD_GROUPS) {
-      html += '<div class="group"><h3>' + esc(group) + '</h3><ul class="crit-list">' +
+      html += '<div class="group"><h3>' + esc(groupLabel(group, lang)) + '</h3><ul class="crit-list">' +
         TAD_CRITERIA.filter((c) => c.group === group).map((item) => {
           const stat = results.criteria.find((row) => row.id === item.id);
           let body;
           if (!stat || stat.average == null) {
-            body = '<p class="stat">n = ' + (stat?.count ?? 0) + ", zu wenig Stimmen</p>";
+            body = '<p class="stat">' + esc(t.tooFewVotes(stat?.count ?? 0)) + "</p>";
           } else {
             const sd = stat.stdev ?? 0;
             const left = Math.max(0, stat.average - sd);
@@ -132,8 +140,8 @@ export function mountResults(root) {
               '<div class="dot ' + cls + '" style="left:' + stat.average * 10 + '%"></div></div>' +
               '<p class="stat"><b>' + stat.average.toFixed(1) + "</b> / 10 · SD " + sd.toFixed(1) + " · n = " + stat.count + "</p>";
           }
-          return '<li class="crit"><p class="crit-text">' + esc(item.text) + "</p>" + body +
-            '<button type="button" class="linkbtn" data-comments="' + item.id + '">Kommentare</button></li>';
+          return '<li class="crit"><p class="crit-text">' + esc(criterionText(item.id, item.text, lang)) + "</p>" + body +
+            '<button type="button" class="linkbtn" data-comments="' + item.id + '">' + esc(t.comments) + "</button></li>";
         }).join("") + "</ul></div>";
     }
     $("#results-body").innerHTML = html;
@@ -162,11 +170,12 @@ export function mountResults(root) {
 
   async function openComments(criterionId, opener) {
     const item = TAD_CRITERIA.find((c) => c.id === criterionId);
+    const critLabel = item ? criterionText(item.id, item.text, lang) : "";
     const dlg = document.createElement("dialog");
     dlg.className = "cmt";
     dlg.setAttribute("aria-labelledby", "tad-comments-title");
-    dlg.innerHTML = '<div class="dlg-head"><h2 id="tad-comments-title">Kommentare</h2><button type="button" class="chip" data-close>Schließen</button></div>' +
-      '<p class="scale-note">' + esc(item?.text ?? "") + '</p><div data-list><p class="scale-note">Kommentare werden geladen.</p></div>';
+    dlg.innerHTML = '<div class="dlg-head"><h2 id="tad-comments-title">' + esc(t.comments) + '</h2><button type="button" class="chip" data-close>' + esc(t.close) + "</button></div>" +
+      '<p class="scale-note">' + esc(critLabel) + '</p><div data-list><p class="scale-note">' + esc(t.loadingComments) + "</p></div>";
     document.body.appendChild(dlg);
     dlg.querySelector("[data-close]").addEventListener("click", () => dlg.close());
     dlg.addEventListener("click", (e) => { if (e.target === dlg) dlg.close(); });
@@ -180,21 +189,21 @@ export function mountResults(root) {
         if (state.country) params.set("country", state.country);
         if (state.region) params.set("region", state.region);
         if (state.road) params.set("road", state.road);
-        const page = await apiGet("/api/tad?" + params.toString());
+        const page = await apiGet("/api/tad?" + params.toString(), t.loadError);
         collected.push(...page.items);
         if (page.nextOffset == null) break;
         offset = page.nextOffset;
       }
       setCommentCount(opener, collected.length);
       dlg.querySelector("[data-list]").innerHTML = collected.length === 0
-        ? '<p class="scale-note">Noch keine Kommentare.</p>'
-        : '<ul class="cmt-list">' + collected.map((c) => '<li><p>' + esc(c.comment) + '</p><p class="meta">' + esc(c.region) + " · " + esc(c.road) + "</p></li>").join("") + "</ul>";
+        ? '<p class="scale-note">' + esc(t.noComments) + "</p>"
+        : '<ul class="cmt-list">' + collected.map((c) => '<li><p>' + esc(c.comment) + '</p><p class="meta">' + esc(c.region) + " · " + esc(ROAD_LABELS[lang][c.road] || c.road) + "</p></li>").join("") + "</ul>";
     } catch {
-      dlg.querySelector("[data-list]").innerHTML = '<p class="scale-note">Noch keine Kommentare.</p>';
+      dlg.querySelector("[data-list]").innerHTML = '<p class="scale-note">' + esc(t.noComments) + "</p>";
     }
   }
 
-  apiGet("/api/tad?op=config")
+  apiGet("/api/tad?op=config", t.loadError)
     .then((config) => {
       if (config.versions?.length) {
         state.versions = config.versions;
@@ -206,4 +215,3 @@ export function mountResults(root) {
 
   load();
 }
-

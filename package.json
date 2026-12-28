@@ -4,15 +4,20 @@
   "description": "",
   "main": "index.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1",
+    "test": "node scripts/verify-site.mjs",
     "build": "vite build",
-    "dev": "vite"
+    "dev": "vite",
+    "build:map": "node scripts/build-europe-map.mjs",
+    "verify": "node scripts/verify-site.mjs"
   },
   "keywords": [],
   "author": "",
   "license": "ISC",
   "type": "commonjs",
   "devDependencies": {
-    "vite": "^7.3.8"
+    "d3-geo": "^3.1.2",
+    "topojson-client": "^3.1.0",
+    "vite": "^7.3.8",
+    "world-atlas": "^2.0.2"
   }
 }
