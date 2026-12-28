@@ -3,8 +3,8 @@ import {
   apiOrigin, esc, versionLabel,
 } from "./data";
 import {
-  COUNTRY_BY_ID, findCountryForRegion, regionDisplayName, regionLabelFor, sortedCountries,
-} from "./countries-data";
+  applyConfigCatalog, countryById, findCountryForRegion, regionDisplayName, regionLabelFor, sortedCountries,
+} from "./country-catalog";
 import {
   ROAD_LABELS, UI, criterionText, getLang, groupLabel,
 } from "./i18n";
@@ -43,7 +43,6 @@ async function countComments(criterionId, state, fallbackMsg) {
 export function mountResults(root) {
   const lang = getLang();
   const t = UI[lang];
-  const countries = sortedCountries(lang);
   const generalLabel = lang === "en" ? "General comments" : "Allgemeine Kommentare";
   const generalSubtitle = lang === "en"
     ? "General community comments on this version"
@@ -80,8 +79,7 @@ export function mountResults(root) {
   root.innerHTML =
     '<div class="card filters">' +
     '<div><label class="fld" for="f-version" style="margin-top:0">' + esc(t.version) + '</label><select id="f-version"></select></div>' +
-    '<div><label class="fld" for="f-country">' + esc(t.country) + '</label><select id="f-country"><option value="">' + esc(t.all) + "</option>" +
-    countries.map((c) => '<option value="' + esc(c.id) + '">' + esc(c.name[lang]) + "</option>").join("") + "</select></div>" +
+    '<div><label class="fld" for="f-country">' + esc(t.country) + '</label><select id="f-country"><option value="">' + esc(t.all) + "</option></select></div>" +
     '<div><label class="fld" for="f-region" id="f-region-label">' + esc(regionLabelFor("", lang)) + '</label><select id="f-region"></select></div>' +
     '<div><label class="fld" for="f-road">' + esc(t.mostlyDrive) + '</label><select id="f-road"><option value="">' + esc(t.all) + "</option>" +
     TAD_ROADS.map((r) => '<option value="' + r.id + '">' + esc(ROAD_LABELS[lang][r.id] || r.label) + "</option>").join("") + "</select></div>" +
@@ -95,11 +93,21 @@ export function mountResults(root) {
   function renderVersions() {
     vSel.innerHTML = state.versions.map((v) => '<option value="' + esc(v.id) + '"' + (v.id === state.version ? " selected" : "") + ">" + esc(versionLabel(v, state.country)) + "</option>").join("");
   }
+  function renderCountries() {
+    const countries = sortedCountries(lang);
+    if (state.country && !countries.some((c) => c.id === state.country)) {
+      state.country = "";
+      state.region = "";
+    }
+    cSel.innerHTML = '<option value="">' + esc(t.all) + "</option>" +
+      countries.map((c) => '<option value="' + esc(c.id) + '"' + (c.id === state.country ? " selected" : "") + ">" + esc(c.name[lang]) + "</option>").join("");
+  }
   function renderRegions() {
+    const countries = sortedCountries(lang);
     $("#f-region-label").textContent = regionLabelFor(state.country, lang);
     const opt = (r) => '<option value="' + esc(r.id) + '"' + (r.id === state.region ? " selected" : "") + ">" + esc(r[lang]) + "</option>";
-    if (state.country && COUNTRY_BY_ID[state.country]) {
-      const sorted = [...COUNTRY_BY_ID[state.country].regions].sort((a, b) => a[lang].localeCompare(b[lang], lang));
+    if (state.country && countryById(state.country)) {
+      const sorted = [...countryById(state.country).regions].sort((a, b) => a[lang].localeCompare(b[lang], lang));
       rSel.innerHTML = '<option value="">' + esc(t.all) + "</option>" + sorted.map(opt).join("");
     } else {
       rSel.innerHTML = '<option value="">' + esc(t.all) + "</option>" +
@@ -110,6 +118,7 @@ export function mountResults(root) {
     }
   }
   renderVersions();
+  renderCountries();
   renderRegions();
 
   let token = 0;
@@ -175,7 +184,7 @@ export function mountResults(root) {
   rSel.addEventListener("change", () => {
     state.region = rSel.value;
     if (state.region) {
-      const country = findCountryForRegion(state.region);
+      const country = findCountryForRegion(state.region, state.country);
       if (country) { state.country = country; cSel.value = country; }
       renderRegions();
       renderVersions();
@@ -232,6 +241,10 @@ export function mountResults(root) {
 
   apiGet("/api/tad?op=config", t.loadError)
     .then((config) => {
+      if (applyConfigCatalog(config)) {
+        renderCountries();
+        renderRegions();
+      }
       if (config.versions?.length) {
         state.versions = config.versions;
         if (!state.versions.some((v) => v.id === state.version)) state.version = state.versions[0].id;
