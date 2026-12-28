@@ -1,30 +1,17 @@
 import { TAD_CRITERIA } from "./tad-criteria";
+import { APPROVED_COUNTRIES } from "./countries-data";
 
 export { TAD_CRITERIA };
-export const TAD_GROUPS = ["Standardsituationen", "Ausnahmesituationen", "Gesamtwertungen"];
-export const TAD_UNSUPERVISED_LABEL = "READY FOR UNSUPERVISED?";
-export const TAD_COMMENT_MAX = 500;
-export const TAD_DEVICE_KEY = "tad.deviceId";
 export const TAD_API = "https://tad-bewertung.apps.grok.bot";
+export const TAD_DEVICE_KEY = "tad.deviceId";
+export const TAD_COMMENT_MAX = 500;
+export const TAD_UNSUPERVISED_LABEL = "READY FOR UNSUPERVISED?";
+export const TAD_GROUPS = ["Standardsituationen", "Ausnahmesituationen", "Gesamtwertungen"];
 
-export const TAD_COUNTRIES = [
-  { id: "DE", label: "Deutschland" },
-  { id: "CH", label: "Schweiz" },
-];
-
-export const TAD_REGIONS = {
-  DE: [
-    "Baden-Württemberg", "Bayern", "Berlin", "Brandenburg", "Bremen", "Hamburg", "Hessen",
-    "Mecklenburg-Vorpommern", "Niedersachsen", "Nordrhein-Westfalen", "Rheinland-Pfalz", "Saarland",
-    "Sachsen", "Sachsen-Anhalt", "Schleswig-Holstein", "Thüringen",
-  ],
-  CH: [
-    "Aargau", "Appenzell Ausserrhoden", "Appenzell Innerrhoden", "Basel-Landschaft", "Basel-Stadt", "Bern",
-    "Freiburg", "Genf", "Glarus", "Graubünden", "Jura", "Luzern", "Neuenburg", "Nidwalden", "Obwalden",
-    "Schaffhausen", "Schwyz", "Solothurn", "St. Gallen", "Tessin", "Thurgau", "Uri", "Waadt", "Wallis",
-    "Zug", "Zürich",
-  ],
-};
+export const TAD_COUNTRIES = APPROVED_COUNTRIES.map((c) => ({ id: c.id, label: c.name.de }));
+export const TAD_REGIONS: Record<string, string[]> = Object.fromEntries(
+  APPROVED_COUNTRIES.map((c) => [c.id, c.regions.map((r) => r.id)]),
+);
 
 export const TAD_ROADS = [
   { id: "stadt", label: "Stadt" },
@@ -62,10 +49,17 @@ export function emptyRatings() {
 }
 
 export function versionLabel(version, country) {
-  return country === "CH" ? version.labels.CH : version.labels.DE;
+  if (!version?.labels) return version?.id ?? "";
+  if (country && version.labels[country]) return version.labels[country];
+  return version.labels.DE || Object.values(version.labels)[0] || version.id;
 }
 
-export const DEFAULT_VERSIONS = [{ id: "tad-14.3.13", labels: { DE: "TAD 14.3.13", CH: "TAD 14.3.13" } }];
+export const DEFAULT_VERSIONS = [
+  {
+    id: "tad-14.3.13",
+    labels: Object.fromEntries(APPROVED_COUNTRIES.map((c) => [c.id, "TAD 14.3.13"])),
+  },
+];
 
 export function esc(value) {
   return String(value ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
