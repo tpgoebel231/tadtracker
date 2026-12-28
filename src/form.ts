@@ -4,8 +4,8 @@ import {
   TAD_UNSUPERVISED_LABEL, apiOrigin, emptyRatings, esc, getOrCreateDeviceId, versionLabel,
 } from "./data";
 import {
-  COUNTRY_BY_ID, regionLabelFor, sortedCountries,
-} from "./countries-data";
+  applyConfigCatalog, countryById, regionLabelFor, sortedCountries,
+} from "./country-catalog";
 import {
   ROAD_LABELS, UI, criterionText, getLang, groupLabel,
 } from "./i18n";
@@ -13,7 +13,6 @@ import {
 export function mountForm(root) {
   const lang = getLang();
   const t = UI[lang];
-  const countries = sortedCountries(lang);
   const generalTitle = lang === "en" ? "General comment on this version" : "Allgemeiner Kommentar zu dieser Version";
   const generalNote = lang === "en"
     ? "Optional overall impression of this TAD version (plain text, max " + TAD_COMMENT_MAX + " characters)."
@@ -40,7 +39,6 @@ export function mountForm(root) {
     '<section class="card"><h2>' + esc(t.whereDrive) + "</h2>" +
     '<label class="fld" for="tad-country">' + esc(t.country) + "</label>" +
     '<select id="tad-country"><option value="">' + esc(t.pleaseChoose) + "</option>" +
-    countries.map((c) => '<option value="' + esc(c.id) + '">' + esc(c.name[lang]) + "</option>").join("") +
     "</select>" +
     '<label class="fld" for="tad-region" id="tad-region-label">' + esc(regionLabelFor("", lang)) + "</label>" +
     '<select id="tad-region" disabled><option value="">' + esc(t.pleaseChoose) + "</option></select>" +
@@ -93,9 +91,18 @@ export function mountForm(root) {
       .map((v) => '<option value="' + esc(v.id) + '"' + (v.id === state.versionId ? " selected" : "") + ">" + esc(versionLabel(v, state.country)) + "</option>")
       .join("");
   }
+  function renderCountries() {
+    const countries = sortedCountries(lang);
+    if (state.country && !countries.some((c) => c.id === state.country)) {
+      state.country = "";
+      state.region = "";
+    }
+    countrySel.innerHTML = '<option value="">' + esc(t.pleaseChoose) + "</option>" +
+      countries.map((c) => '<option value="' + esc(c.id) + '"' + (c.id === state.country ? " selected" : "") + ">" + esc(c.name[lang]) + "</option>").join("");
+  }
   function renderRegions() {
     $("#tad-region-label").textContent = regionLabelFor(state.country, lang);
-    const entry = state.country ? COUNTRY_BY_ID[state.country] : null;
+    const entry = state.country ? countryById(state.country) : null;
     const opts = entry
       ? [...entry.regions].sort((a, b) => a[lang].localeCompare(b[lang], lang))
       : [];
@@ -115,6 +122,7 @@ export function mountForm(root) {
   }
 
   renderVersions();
+  renderCountries();
   renderRegions();
 
   versionSel.addEventListener("change", () => { state.versionId = versionSel.value; });
@@ -247,6 +255,10 @@ export function mountForm(root) {
   fetch(apiOrigin() + "/api/tad?op=config")
     .then((r) => r.json())
     .then((config) => {
+      if (applyConfigCatalog(config)) {
+        renderCountries();
+        renderRegions();
+      }
       if (config.versions?.length) {
         state.versions = config.versions;
         if (!state.versions.some((v) => v.id === state.versionId)) state.versionId = state.versions[0].id;
