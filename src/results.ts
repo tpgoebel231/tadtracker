@@ -9,6 +9,7 @@ import {
   ROAD_LABELS, UI, criterionText, getLang, groupLabel,
 } from "./i18n";
 import { getReadinessVerdict } from "./readiness";
+import { commentCountFor, parseCommentCounts } from "./comment-counts";
 
 const GENERAL_CRITERION_ID = "general";
 
@@ -23,21 +24,6 @@ function barClass(mean) {
   if (mean < 4) return "low";
   if (mean < 7) return "mid";
   return "high";
-}
-
-async function countComments(criterionId, state, fallbackMsg) {
-  let total = 0;
-  let offset = 0;
-  for (;;) {
-    const params = new URLSearchParams({ op: "comments", version: state.version, criterion: criterionId, offset: String(offset) });
-    if (state.country) params.set("country", state.country);
-    if (state.region) params.set("region", state.region);
-    if (state.road) params.set("road", state.road);
-    const page = await apiGet("/api/tad?" + params.toString(), fallbackMsg);
-    total += Array.isArray(page.items) ? page.items.length : 0;
-    if (page.nextOffset == null) return total;
-    offset = page.nextOffset;
-  }
 }
 
 export function mountResults(root) {
@@ -59,21 +45,23 @@ export function mountResults(root) {
     }
   }
 
+  /** One request for all comment counts. On failure the labels stay plain (count unknown), with no per-criterion requests. */
   async function fillCommentCounts(container, snap, isCurrent) {
-    const buttons = Array.from(container.querySelectorAll("[data-comments]"));
-    let next = 0;
-    const worker = async () => {
-      while (next < buttons.length) {
-        const b = buttons[next++];
-        try {
-          const n = await countComments(b.dataset.comments, snap, t.loadError);
-          if (isCurrent()) setCommentCount(b, n);
-        } catch {
-          // Count unavailable: keep the plain label.
-        }
-      }
-    };
-    await Promise.all([worker(), worker(), worker(), worker()]);
+    const params = new URLSearchParams({ op: "commentcounts", version: snap.version });
+    if (snap.country) params.set("country", snap.country);
+    if (snap.region) params.set("region", snap.region);
+    if (snap.road) params.set("road", snap.road);
+    let counts = null;
+    try {
+      counts = parseCommentCounts(await apiGet("/api/tad?" + params.toString(), t.loadError));
+    } catch {
+      counts = null;
+    }
+    if (!isCurrent() || !counts) return;
+    container.querySelectorAll("[data-comments]").forEach((b) => {
+      const n = commentCountFor(counts, b.dataset.comments);
+      if (n !== null) setCommentCount(b, n);
+    });
   }
 
   root.innerHTML =
