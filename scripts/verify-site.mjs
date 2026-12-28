@@ -47,4 +47,10 @@ for (const rel of ["index.html", "en/index.html"]) {
   assert.ok(html.includes('id="readiness-widget"'), rel + ": missing readiness widget");
 }
 
+// Verify "TeslaTobi" links to the YouTube channel on both About pages
+for (const rel of ["ueber/index.html", "en/about/index.html"]) {
+  const html = readFileSync(join(dist, rel), "utf8");
+  assert.ok(html.includes('<a href="https://www.youtube.com/@TeslaTobi" target="_blank" rel="noopener noreferrer">TeslaTobi</a>'), rel + ": TeslaTobi is not linked to the YouTube channel");
+}
+
 console.log("All " + htmlFiles.length + " pages + JS bundles passed verification (canonical, hreflang, GA4, contact, readiness, zero em/en dashes).");
