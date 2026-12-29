@@ -9,10 +9,16 @@
 <script>
 (function () {
   var parts = location.pathname.split("/").filter(Boolean);
-  var routes = ["bewerten", "bewertungen", "ueber"];
+  var routes = ["bewerten", "bewertungen", "rollout", "ueber", "datenschutz"];
+  var enRoutes = ["rate", "ratings", "rollout", "about", "privacy"];
   var prefix = parts[0] === "tadtracker" ? "/tadtracker/" : "/";
   var rest = prefix === "/tadtracker/" ? parts.slice(1) : parts;
-  var target = rest.length && routes.indexOf(rest[0]) >= 0 ? prefix + rest[0] + "/" : prefix;
+  var target = prefix;
+  if (rest[0] === "en") {
+    target = rest.length > 1 && enRoutes.indexOf(rest[1]) >= 0 ? prefix + "en/" + rest[1] + "/" : prefix + "en/";
+  } else if (rest.length && routes.indexOf(rest[0]) >= 0) {
+    target = prefix + rest[0] + "/";
+  }
   location.replace(target + location.search + location.hash);
 })();
 </script>
