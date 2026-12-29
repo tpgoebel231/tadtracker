@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="color-scheme" content="light">
+<!-- Google Analytics 4 mit Consent Mode v2: alle Speicher standardmäßig abgelehnt -->
+<script>
+window.dataLayer = window.dataLayer || [];
+function gtag(){dataLayer.push(arguments);}
+gtag('consent', 'default', {
+  ad_storage: 'denied',
+  ad_user_data: 'denied',
+  ad_personalization: 'denied',
+  analytics_storage: 'denied',
+  functionality_storage: 'denied',
+  personalization_storage: 'denied',
+  security_storage: 'granted',
+  wait_for_update: 500
+});
+gtag('set', 'ads_data_redaction', true);
+try {
+  if (localStorage.getItem('tad.analyticsConsent') === 'granted') {
+    gtag('consent', 'update', { analytics_storage: 'granted' });
+  }
+} catch (e) {}
+</script>
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-J5PPHY5586"></script>
+<script>
+gtag('js', new Date());
+gtag('config', 'G-J5PPHY5586', { anonymize_ip: true });
+</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Privacy Policy · TAD Tracker</title>
+<meta name="description" content="How TAD Tracker (tadtracker.org) handles data.">
+<link rel="canonical" href="https://tadtracker.org/en/privacy/">
+<link rel="alternate" hreflang="de" href="https://tadtracker.org/datenschutz/">
+<link rel="alternate" hreflang="en" href="https://tadtracker.org/en/privacy/">
+<link rel="alternate" hreflang="x-default" href="https://tadtracker.org/datenschutz/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="TAD Tracker">
+<meta property="og:locale" content="en_GB">
+<meta property="og:locale:alternate" content="de_DE">
+<meta property="og:title" content="Privacy Policy · TAD Tracker">
+<meta property="og:description" content="How TAD Tracker (tadtracker.org) handles data.">
+<meta property="og:url" content="https://tadtracker.org/en/privacy/">
+<meta property="og:image" content="https://tadtracker.org/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="TAD Tracker">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#FFF8F1">
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<link rel="icon" href="../../favicon.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="../../apple-touch-icon.png">
+<link rel="preload" href="../../fonts/nunito-var.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../../fonts/nunito-sans-var.woff2" as="font" type="font/woff2" crossorigin>
+  <script type="module" crossorigin src="../../assets/layout-C8XtkKzQ.js"></script>
+  <script type="module" crossorigin src="../../assets/privacy-Dz2kJ0up.js"></script>
+  <link rel="stylesheet" crossorigin href="../../assets/layout-B-lyUS0c.css">
+</head>
+<body data-depth="2">
+<a class="skip" href="#inhalt">Skip to content</a>
+<header class="site-header" id="site-header"></header>
+<main id="inhalt">
+<div class="wrap page">
+<p class="kicker">TAD Tracker</p>
+<h1>Privacy Policy</h1>
+<div class="stack prose privacy-policy">
+<section class="card">
+<p style="margin:0">This page explains how TAD Tracker (tadtracker.org), a community site where drivers rate Tesla Assisted Driving (TAD), a Level 2 driver assistance system, by software version, handles data.</p>
+</section>
+<section class="card">
+<h2>Controller</h2>
+<p>The controller responsible for processing your data on TAD Tracker is:</p>
+<p>Tobias Goebel<br>Email: <a href="mailto:info@techtalktobi.com">info@techtalktobi.com</a></p>
+<p>For feedback, questions about TAD Tracker or deletion requests, you can also write to <a href="mailto:tobias+TAD@mail.grokbot.com">tobias+TAD@mail.grokbot.com</a>. If you email us, we use your email address and the content of your message to deal with your request.</p>
+</section>
+<section class="card">
+<h2>Hosting</h2>
+<p>The pages of tadtracker.org are served by GitHub Pages (GitHub, Inc.). The rating function runs on Grok Build (<a href="https://tad-bewertung.apps.grok.bot">tad-bewertung.apps.grok.bot</a>), where submitted votes are stored in a database.</p>
+<p>When your browser loads pages or data, the hosting providers' server logs may technically process IP addresses. The rating function itself uses your IP address in memory to limit the number of requests and prevent abuse. It does not store your IP address in its database or together with your vote.</p>
+<p>The fonts for this website are served by tadtracker.org itself, so loading a page sends no requests to Google Fonts.</p>
+</section>
+<section class="card">
+<h2>Ratings and comments</h2>
+<p>You can vote without creating an account. You select the country and region from a list; we do not determine your location. For each vote we store:</p>
+<ul>
+<li>a random identifier for the vote and your random device ID,</li>
+<li>the software version you rated, the country and region you chose, and the road type,</li>
+<li>your scores and optional comments on individual criteria, plus an optional general comment,</li>
+<li>your Yes/No answer to the question of whether TAD is ready for unsupervised use,</li>
+<li>the time of submission and of the last change, and a hash of your recovery code.</li>
+</ul>
+<p>We count one vote per device and software version. When you first submit a vote, your browser creates a random device ID and stores it locally (localStorage). This ID is stored unchanged together with your vote and is used for all software versions in that browser. If you rate the same version again, the new vote overwrites the previous one.</p>
+<p>Before a vote is saved, we automatically check whether enough criteria have been rated and whether the scores differ greatly from previous ratings. Published results show combined ratings without names. Comments are displayed publicly without names, together with the country, region, road type and time of the last change. Your device ID and recovery code are not published. Selected public comments may also appear in the weekly newsletter without names, together with the version and country or region.</p>
+<p>Please do not put personal data in comments, either your own or anyone else's. Comments are not moderated before they are published. If you want us to delete a rating or a comment, write to <a href="mailto:tobias+TAD@mail.grokbot.com">tobias+TAD@mail.grokbot.com</a>. The operator will then delete the content on request. It helps if you tell us which version and which comment you mean.</p>
+<p>After a vote is saved, the server sends the device ID, the vote identifier, version, country, region, road type, Yes/No answer, scores, comments and timestamps to a spreadsheet in Google Drive (provider: Google) and by email to the operator. The IP address is not sent.</p>
+<p>The legal basis is our legitimate interest in running a public community rating (Art. 6(1)(f) GDPR). Votes remain stored in the database until they are deleted or replaced by a new vote from the same device for the same version.</p>
+</section>
+<section class="card">
+<h2>Recovery code</h2>
+<p>After your first vote for a software version, you receive a personal recovery code. You can use it to view and change your rating later, including on another device. Your browser stores this code locally for each version (localStorage). It is not a tracking cookie.</p>
+<p>When you use the code, it is sent to our rating server so that it can find your vote. We store only a hash of the code in the database, not the code itself. Do not share the code with others, because anyone who knows it can change your rating. If you clear this website's data in your browser, the code and the device ID are removed from that browser, but your submitted vote is not deleted.</p>
+</section>
+<section class="card">
+<h2>AI summaries</h2>
+<p>Public rating comments are sent once a day, without device ID, region or other details, to Google (Gemini API) to create a summary per section that is shown on tadtracker.org. Google also receives the names of the criteria and aggregated average scores. We remove email addresses written inside a comment before sending it. Google creates the German summaries and their English translations.</p>
+<p>The legal basis is our legitimate interest in providing a clear summary of the community's experiences (Art. 6(1)(f) GDPR).</p>
+</section>
+<section class="card">
+<h2>Google Analytics 4</h2>
+<p>tadtracker.org also uses Google Analytics 4 (measurement ID G-J5PPHY5586), a web analytics service provided by Google Ireland Limited, Gordon House, Barrow Street, Dublin 4, Ireland. Google Analytics is integrated with Google Consent Mode v2: by default, all storage is denied. Only when you click Accept in the cookie banner is analytics_storage allowed, and Google Analytics sets cookies to measure how the site is used, such as page views and submitted ratings. The content of comments and other personal details are not sent to Google Analytics. Google Analytics 4 does not store or log IP addresses. You can withdraw your consent at any time with effect for the future by clicking Cookie settings in the footer and choosing Decline there. Your choice is stored only in your browser (localStorage). How Google handles this data is described in the <a href="https://policies.google.com/privacy">Google Privacy Policy</a>.</p>
+<p>The Google Analytics script is loaded from Google as soon as you open a page, including before you make a choice in the cookie banner. Google technically receives your IP address and may receive information about the page visit. Without your consent, Google Analytics does not store cookies. With the event for a submitted rating, we send the software version and the country and region you chose. Google Analytics is configured with the IP anonymisation setting (anonymize_ip). Data may also be transferred to Google LLC in the USA.</p>
+<p>The legal basis for analytics cookies is your consent under Art. 6(1)(a) GDPR and Section 25(1) of the German Telecommunications Digital Services Data Protection Act (TDDDG). If you withdraw your consent, we delete the Google Analytics cookies on tadtracker.org.</p>
+</section>
+<section class="card">
+<h2>Newsletter and update emails</h2>
+<p>When you sign up on tadtracker.org for emails (new TAD version ready to rate and/or the weekly community newsletter), we process your email address, the topics you chose, the time of signup and confirmation, and your IP address at signup as proof of consent. The legal basis is your consent (Art. 6(1)(a) GDPR), which you can withdraw at any time via the unsubscribe link in every email. Signup uses double opt-in. Brevo (Brevo GmbH, Köpenicker Str. 126, 10179 Berlin) sends and stores the emails as our processor under a data processing agreement. We keep the data until you unsubscribe. We don't analyze opens or clicks.</p>
+<p>On the home page and the ratings page, the signup form is embedded from Brevo (sibforms.com). When this form loads, your browser connects to Brevo. Brevo technically receives your IP address, even if you do not sign up. Your email address is not stored in our own ratings database.</p>
+</section>
+<section class="card">
+<h2>Content from and links to other providers</h2>
+<p>Apart from Google Analytics and the Brevo signup form, TAD Tracker does not embed content from other providers. Links to Discord (the invitation to our community), X, YouTube and the sources of our content are ordinary links. Content from these services is not embedded in our pages. Your browser connects to the respective provider only when you open such a link. That provider's privacy policy then applies.</p>
+</section>
+<section class="card">
+<h2>Your rights</h2>
+<p>Under the GDPR, you have the following rights:</p>
+<ul>
+<li>access to the personal data stored about you (Art. 15 GDPR),</li>
+<li>rectification of inaccurate data (Art. 16 GDPR),</li>
+<li>erasure of your data (Art. 17 GDPR),</li>
+<li>restriction of processing (Art. 18 GDPR),</li>
+<li>data portability (Art. 20 GDPR),</li>
+<li>objection to processing based on legitimate interests (Art. 21 GDPR).</li>
+</ul>
+<p>You can withdraw any consent you have given at any time, with effect for the future. You also have the right to lodge a complaint with a data protection supervisory authority (Art. 77 GDPR), in particular in the EU member state where you live or work, or where the alleged infringement took place.</p>
+<p>To exercise your rights, write to <a href="mailto:info@techtalktobi.com">info@techtalktobi.com</a> or <a href="mailto:tobias+TAD@mail.grokbot.com">tobias+TAD@mail.grokbot.com</a>. Since ratings are submitted without names, please tell us as precisely as possible which rating you mean.</p>
+</section>
+<p>Last updated: December 29, 2026</p>
+</div>
+</div>
+</main>
+<footer class="site-footer" id="site-footer"></footer>
+<div class="consent" id="consent-banner" role="region" aria-labelledby="consent-title" aria-describedby="consent-text" hidden>
+<div class="consent-box">
+<p class="consent-title" id="consent-title">Cookies for statistics</p>
+<p id="consent-text">We would like to use Google Analytics to measure how TAD Tracker is used. This only happens if you agree. You can change your choice at any time via Cookie settings in the footer. More details in our <a href="../../en/privacy/">Privacy policy</a>.</p>
+<div class="consent-actions">
+<button type="button" class="btn s" data-consent="denied">Decline</button>
+<button type="button" class="btn p" data-consent="granted">Accept</button>
+</div>
+</div>
+</div>
+</body>
+</html>
