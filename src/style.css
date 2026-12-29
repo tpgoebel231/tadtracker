@@ -313,3 +313,30 @@ select:disabled{background-color:var(--line2);color:var(--soft)}
 .version-history summary{cursor:pointer;width:fit-content;padding:4px 0}
 .version-history ul{margin:8px 0 0;padding-left:20px}
 .version-history li+li{margin-top:4px}
+
+/* newsletter and version alerts, hosted by Brevo */
+.newsletter{padding-top:8px;padding-bottom:40px}
+.newsletter.compact-ratings{padding-top:36px;padding-bottom:40px}
+.newsletter-box{min-width:0;display:grid;grid-template-columns:minmax(0,1fr);gap:18px;background:var(--card);border:2px solid var(--line);border-top:6px solid #C9432A;border-radius:28px;padding:28px;box-shadow:var(--shadow)}
+.newsletter-copy h2{margin:0 0 12px;font-family:var(--head);font-size:32px;line-height:1.15;font-weight:900;color:#C9432A}
+.newsletter-copy p{margin:0;color:var(--muted);font-size:17px}
+.newsletter-copy .newsletter-privacy{margin-top:14px;font-size:13px;line-height:1.5;color:var(--soft)}
+.newsletter-privacy a{color:#C9432A}
+.newsletter-box iframe{width:100%;max-width:540px;height:600px;border:0;border-radius:12px;color-scheme:light}
+.compact-ratings .newsletter-box{padding:20px;gap:12px}
+.compact-ratings .newsletter-copy h2{font-size:24px;margin-bottom:6px}
+.compact-ratings .newsletter-copy p{font-size:15px}
+.compact-ratings .newsletter-copy .newsletter-privacy{margin-top:8px;font-size:13px}
+@media (min-width:960px){
+ .newsletter-box{grid-template-columns:minmax(0,1fr) 540px;gap:32px;align-items:center}
+}
+@media (max-width:699px){
+ .newsletter-box{padding:20px 4px 4px;border-radius:22px;gap:14px}
+ .compact-ratings .newsletter-box{padding:16px 4px 4px;gap:12px}
+ .newsletter-copy{padding:0 14px}
+ .newsletter-copy h2{font-size:26px}
+ .newsletter-box iframe{height:680px}
+}
+@media (max-width:479px){.newsletter-box iframe{height:740px}}
+@media (max-width:359px){.newsletter-box iframe{height:780px}}
+@media (max-width:319px){.newsletter-box iframe{height:880px}}
