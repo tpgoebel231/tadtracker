@@ -26,8 +26,8 @@ export function mountLayout(page: PageId) {
 
   const langSwitcher =
     '<div class="lang-switch" role="group" aria-label="' + t.langAria + '">' +
-    '<a class="lang-btn' + (lang === "de" ? " active" : "") + '" href="' + deHref + '" hreflang="de" lang="de" aria-label="Deutsch"' + (lang === "de" ? ' aria-current="true"' : "") + ">" + FLAG_DE_SVG + '<span class="lang-code">DE</span></a>' +
-    '<a class="lang-btn' + (lang === "en" ? " active" : "") + '" href="' + enHref + '" hreflang="en" lang="en" aria-label="English"' + (lang === "en" ? ' aria-current="true"' : "") + ">" + FLAG_UK_SVG + '<span class="lang-code">EN</span></a>' +
+    '<a class="lang-btn' + (lang === "de" ? " active" : "") + '" href="' + deHref + '" hreflang="de" lang="de" aria-label="DE, Deutsch"' + (lang === "de" ? ' aria-current="true"' : "") + ">" + FLAG_DE_SVG + '<span class="lang-code">DE</span></a>' +
+    '<a class="lang-btn' + (lang === "en" ? " active" : "") + '" href="' + enHref + '" hreflang="en" lang="en" aria-label="EN, English"' + (lang === "en" ? ' aria-current="true"' : "") + ">" + FLAG_UK_SVG + '<span class="lang-code">EN</span></a>' +
     "</div>";
 
   const homeHref = toRoot(PAGE_PATHS[lang].start);
