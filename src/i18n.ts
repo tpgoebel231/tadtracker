@@ -4,7 +4,7 @@ export function getLang(): Lang {
   return document.documentElement.lang.toLowerCase().startsWith("en") ? "en" : "de";
 }
 
-export type PageId = "start" | "bewerten" | "bewertungen" | "rollout" | "ueber";
+export type PageId = "start" | "bewerten" | "bewertungen" | "rollout" | "ueber" | "privacy";
 
 // Route paths relative to site root (empty string = root /)
 export const PAGE_PATHS: Record<Lang, Record<PageId, string>> = {
@@ -14,6 +14,7 @@ export const PAGE_PATHS: Record<Lang, Record<PageId, string>> = {
     bewertungen: "bewertungen",
     rollout: "rollout",
     ueber: "ueber",
+    privacy: "datenschutz",
   },
   en: {
     start: "en",
@@ -21,6 +22,7 @@ export const PAGE_PATHS: Record<Lang, Record<PageId, string>> = {
     bewertungen: "en/ratings",
     rollout: "en/rollout",
     ueber: "en/about",
+    privacy: "en/privacy",
   },
 };
 
@@ -31,6 +33,7 @@ export const NAV_LABELS: Record<Lang, Record<PageId, string>> = {
     bewertungen: "Bewertungen",
     rollout: "Rollout",
     ueber: "Über",
+    privacy: "Datenschutz",
   },
   en: {
     start: "Home",
@@ -38,6 +41,7 @@ export const NAV_LABELS: Record<Lang, Record<PageId, string>> = {
     bewertungen: "Ratings",
     rollout: "Rollout",
     ueber: "About",
+    privacy: "Privacy",
   },
 };
 

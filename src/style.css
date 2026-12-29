@@ -340,3 +340,9 @@ select:disabled{background-color:var(--line2);color:var(--soft)}
 @media (max-width:479px){.newsletter-box iframe{height:740px}}
 @media (max-width:359px){.newsletter-box iframe{height:780px}}
 @media (max-width:319px){.newsletter-box iframe{height:880px}}
+
+/* Privacy policy */
+.privacy-policy{max-width:800px;min-width:0;overflow-wrap:anywhere}
+.privacy-policy ul{margin:0 0 10px;padding-left:20px}
+.privacy-policy a{text-decoration:underline}
+.wrap.page:has(> .privacy-policy){padding-left:18px;padding-right:18px}

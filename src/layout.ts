@@ -55,7 +55,7 @@ export function mountLayout(page: PageId) {
   const footer = document.getElementById("site-footer")!;
   footer.innerHTML =
     '<div class="wrap"><span>' + t.footerPrefix + '<a href="https://techtalktobi.com/">Tobias Goebel</a></span>' +
-    '<span class="foot-links"><a href="https://techtalktobi.com/de/privacy">' + t.privacy + '</a><a href="#consent-banner" data-consent-open>' + t.cookieSettings + "</a></span></div>";
+    '<span class="foot-links"><a href="' + toRoot(PAGE_PATHS[lang].privacy) + '">' + t.privacy + '</a><a href="#consent-banner" data-consent-open>' + t.cookieSettings + "</a></span></div>";
 
   document.querySelectorAll<HTMLAnchorElement>("[data-root]").forEach((a) => {
     const target = a.getAttribute("data-root") || "";

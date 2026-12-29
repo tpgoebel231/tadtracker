@@ -715,7 +715,8 @@ export function mountForm(root) {
   renderScoredCounter();
   renderStoredCode();
 
-  const urlCode = new URLSearchParams(location.search).get("code");
+  const initialRecoveryCode = (window as Window & { tadRecoveryUrlCode?: string | null }).tadRecoveryUrlCode;
+  const urlCode = initialRecoveryCode ?? new URLSearchParams(location.search).get("code");
   if (urlCode !== null && urlCode.trim()) {
     $("#recover-code").value = urlCode.trim();
     configReady.catch(() => undefined).then(() => {
