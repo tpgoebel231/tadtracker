@@ -55,6 +55,15 @@ for (const rel of ["ueber/index.html", "en/about/index.html"]) {
   assert.ok(html.includes('<a href="https://www.youtube.com/@TeslaTobi" target="_blank" rel="noopener noreferrer">TeslaTobi</a>'), rel + ": TeslaTobi is not linked to the YouTube channel");
 }
 
+// Verify language-specific OG/Twitter images on all 12 pages
+for (const rel of htmlFiles) {
+  const html = readFileSync(join(dist, rel), "utf8");
+  const isEn = rel.startsWith("en/");
+  const expectedOg = isEn ? "https://tadtracker.org/og-en.png" : "https://tadtracker.org/og.png";
+  assert.ok(html.includes('property="og:image" content="' + expectedOg + '"'), rel + ": wrong og:image");
+  assert.ok(html.includes('name="twitter:image" content="' + expectedOg + '"'), rel + ": wrong twitter:image");
+}
+
 console.log("All " + htmlFiles.length + " pages + JS bundles passed verification (canonical, hreflang, GA4, contact, readiness, zero em/en dashes).");
 
 // Privacy policy pages and links
