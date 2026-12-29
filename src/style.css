@@ -283,3 +283,12 @@ html{color-scheme:light;background:var(--bg)}
 select,textarea,input{color-scheme:light;color:#1F2A44}
 select,textarea,input[type=text]{background-color:#fff}
 select:disabled{background-color:var(--line2);color:var(--soft)}
+
+/* minimum scored criteria */
+.scored-counter{display:flex;flex-direction:column;gap:2px;background:#fff;border:2px solid var(--line);border-radius:18px;padding:12px 16px;font-family:var(--head);font-weight:800;color:var(--ink)}
+.scored-counter-note{font-family:var(--body);font-size:14px;font-weight:400;color:var(--muted)}
+.scored-counter[data-state=ok]{background:var(--mint);border-color:var(--green-dark);color:var(--green-dark)}
+.scored-counter[data-state=ok] .scored-counter-note{color:var(--green-dark)}
+.form-error-box{background:#FDECEA;border:2px solid var(--danger);border-radius:18px;padding:14px 16px;font-size:16px;line-height:1.45}
+.crit.crit-needed{background:var(--peach);box-shadow:inset 4px 0 0 var(--coral-dark)}
+.crit-min-hint{margin:8px 0 0;color:var(--danger);font-weight:700}
