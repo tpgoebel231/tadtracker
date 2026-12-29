@@ -19,9 +19,10 @@ export function formatRecoveryCode(normalized: string): string {
   return "TAD-" + normalized.slice(0, 4) + "-" + normalized.slice(4, 8) + "-" + normalized.slice(8, 12);
 }
 
-/** Personal link on the current language's rate page. */
-export function recoveryLink(code: string, lang: string): string {
-  return "https://tadtracker.org" + (lang === "en" ? "/en/rate/" : "/bewerten/") + "?code=" + encodeURIComponent(code);
+/** Personal link on the current language's rate page. Older links without a version open the current version. */
+export function recoveryLink(code: string, lang: string, version?: string): string {
+  return "https://tadtracker.org" + (lang === "en" ? "/en/rate/" : "/bewerten/") + "?code=" + encodeURIComponent(code) +
+    (version ? "&version=" + encodeURIComponent(version) : "");
 }
 
 /** localStorage key prefix; the full key is tadtracker.recoveryCode.<version>. */

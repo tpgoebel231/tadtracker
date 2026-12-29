@@ -1,6 +1,7 @@
 import { DEFAULT_VERSIONS, TAD_CRITERIA, apiOrigin } from "./data";
 import { type Lang, criterionText, getLang, groupLabel } from "./i18n";
 import { parseSummaries, summaryLabel, summaryMeta } from "./summaries-data";
+import { currentVersion, versionsFromConfig } from "./versions";
 
 let resolveConfig: (config: any) => void = () => undefined;
 const configPromise = new Promise<any>((resolve) => { resolveConfig = resolve; });
@@ -11,6 +12,7 @@ export function provideSummaryConfig(config: any): void {
 }
 
 let fetched = false;
+const requested = new Set<string>();
 
 function el(tag: string, className: string, text: string): HTMLElement {
   const node = document.createElement(tag);
@@ -19,12 +21,15 @@ function el(tag: string, className: string, text: string): HTMLElement {
   return node;
 }
 
-export async function mountSummaries(attach: (section: HTMLElement) => void, allRegions = false): Promise<void> {
-  if (fetched) return;
+export async function mountSummaries(attach: (section: HTMLElement) => void, allRegions = false, initialVersion?: Promise<string>): Promise<void> {
+  if (fetched && !initialVersion) return;
   fetched = true;
   const lang: Lang = getLang();
   try {
-    const params = new URLSearchParams({ op: "summaries", version: DEFAULT_VERSIONS[0].id, lang });
+    const version = initialVersion ? await initialVersion : DEFAULT_VERSIONS[0].id;
+    if (requested.has(version)) return;
+    requested.add(version);
+    const params = new URLSearchParams({ op: "summaries", version, lang });
     const response = await fetch(apiOrigin() + "/api/tad?" + params.toString());
     if (!response.ok) return;
     const summaries = parseSummaries(await response.json());
@@ -34,6 +39,7 @@ export async function mountSummaries(attach: (section: HTMLElement) => void, all
     const section = document.createElement("section");
     section.className = "community-summaries" + (allRegions ? " in-results" : "");
     section.id = "community-summaries";
+    section.dataset.version = version;
     section.setAttribute("aria-labelledby", "community-summaries-title");
     const title = el("h2", "", lang === "en" ? "What the community says" : "Was die Community sagt");
     title.id = "community-summaries-title";
@@ -63,4 +69,10 @@ export async function mountSummaries(attach: (section: HTMLElement) => void, all
   } catch {
     /* Summaries are optional: show nothing if they cannot be loaded. */
   }
+}
+
+/** Home page: the current version from the config the readiness counter already loads. */
+export async function currentSummaryVersion(): Promise<string> {
+  const config = await configPromise;
+  return currentVersion(versionsFromConfig(config, DEFAULT_VERSIONS), config).id;
 }

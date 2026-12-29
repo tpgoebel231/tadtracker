@@ -1,4 +1,5 @@
 import { trackEvent } from "./analytics";
+import { currentVersion, initialVersion, rememberVersionInUrl, requestedVersion, updateVersionLinks, versionHint, versionsFromConfig } from "./versions";
 import {
   countScored, firstUnscored, minScoredFromConfig, minScoredMessage, scoredCounterText, voteErrorText,
 } from "./min-scored";
@@ -74,7 +75,7 @@ export function mountForm(root) {
 
   const state = {
     versions: DEFAULT_VERSIONS,
-    versionId: "tad-14.3.13",
+    versionId: DEFAULT_VERSIONS[0].id,
     country: "",
     region: "",
     road: "",
@@ -90,9 +91,15 @@ export function mountForm(root) {
 
   root.innerHTML =
     '<div class="stack">' +
+    '<section class="card"><h2>' + esc(t.chooseVersion) + "</h2>" +
+    '<label class="fld" for="tad-version">' + esc(t.tadVersion) + "</label>" +
+    '<select id="tad-version" aria-describedby="tad-version-hint"></select>' +
+    '<p class="scale-note" id="tad-version-hint" aria-live="polite"></p>' +
+    '<details class="version-history" id="tad-version-history" hidden><summary>' + esc(lang === "en" ? "When was each version in use?" : "Wann war welche Version im Einsatz?") + '</summary><ul id="tad-version-history-list"></ul></details></section>' +
     '<section class="stored-code" id="stored-code" role="region" aria-labelledby="stored-code-label" hidden></section>' +
     '<section class="card recover" id="tad-recover"><h2 id="recover-title">' + esc(rt.title) + "</h2>" +
     '<p class="scale-note">' + esc(rt.note) + "</p>" +
+    '<p class="scale-note" id="recover-version"></p>' +
     '<form class="recover-form" id="recover-form" novalidate>' +
     '<label class="fld" for="recover-code">' + esc(rt.label) + "</label>" +
     '<div class="recover-row">' +
@@ -102,9 +109,6 @@ export function mountForm(root) {
     '<p class="msg-ok" id="recover-status" role="status" hidden></p>' +
     '<p class="msg-err" id="recover-error" role="alert" hidden></p>' +
     "</section>" +
-    '<section class="card"><h2>' + esc(t.chooseVersion) + "</h2>" +
-    '<label class="fld" for="tad-version">' + esc(t.tadVersion) + "</label>" +
-    '<select id="tad-version"></select></section>' +
     '<section class="card"><h2>' + esc(t.whereDrive) + "</h2>" +
     '<label class="fld" for="tad-country">' + esc(t.country) + "</label>" +
     '<select id="tad-country"><option value="">' + esc(t.pleaseChoose) + "</option>" +
@@ -148,6 +152,7 @@ export function mountForm(root) {
     '<div class="code-box" id="recovery-box" role="region" aria-labelledby="recovery-box-title" hidden></div>' +
     '<div class="scored-counter" id="scored-counter" data-state="pending"><span id="scored-counter-text"></span><span class="scored-counter-note" id="scored-counter-note"></span></div>' +
     '<p class="msg-err form-error-box" id="form-error" role="alert" hidden></p>' +
+    '<p class="scale-note" id="submit-version" style="margin-bottom:8px"></p>' +
     '<div><button type="button" class="btn p" id="form-submit">' + esc(t.submit) + "</button></div>" +
     "</section></div>";
 
@@ -157,10 +162,34 @@ export function mountForm(root) {
   const regionSel = $("#tad-region");
   const generalInput = $("#tad-general-comment");
 
+  function selectedVersion() {
+    return state.versions.find((v) => v.id === state.versionId) ?? state.versions[0];
+  }
+  function selectedLabel() {
+    return String(versionLabel(selectedVersion(), state.country));
+  }
   function renderVersions() {
     versionSel.innerHTML = state.versions
-      .map((v) => '<option value="' + esc(v.id) + '"' + (v.id === state.versionId ? " selected" : "") + ">" + esc(versionLabel(v, state.country)) + "</option>")
+      .map((v) => {
+        const label = String(versionLabel(v, state.country));
+        const hint = versionHint(v, lang);
+        return '<option value="' + esc(v.id) + '"' + (v.id === state.versionId ? " selected" : "") +
+          (hint ? ' title="' + esc(label + ", " + hint) + '"' : "") + ">" + esc(label) + "</option>";
+      })
       .join("");
+    versionSel.value = state.versionId;
+    const hint = versionHint(selectedVersion(), lang);
+    const hintEl = $("#tad-version-hint");
+    hintEl.textContent = hint;
+    hintEl.hidden = !hint;
+    $("#tad-version-history").hidden = state.versions.length < 2;
+    $("#tad-version-history-list").innerHTML = state.versions.map((v) => {
+      const h = versionHint(v, lang);
+      return "<li><strong>" + esc(versionLabel(v, state.country)) + "</strong>" + (h ? ": " + esc(h) : "") + "</li>";
+    }).join("");
+    const label = selectedLabel();
+    $("#recover-version").textContent = (lang === "en" ? "Selected software version: " : "Ausgewählte Softwareversion: ") + label;
+    $("#submit-version").textContent = (lang === "en" ? "Your rating is for " : "Deine Bewertung gilt für ") + label + ".";
   }
   function renderCountries() {
     const countries = sortedCountries(lang);
@@ -196,7 +225,54 @@ export function mountForm(root) {
   renderCountries();
   renderRegions();
 
-  versionSel.addEventListener("change", () => { state.versionId = versionSel.value; renderStoredCode(); });
+  /* Keep each version's unsaved entries separate while switching between versions. */
+  const drafts = new Map<string, any>();
+  let recovering = false;
+  function syncVersionLock() {
+    versionSel.disabled = state.busy || recovering;
+  }
+  function saveDraft() {
+    drafts.set(state.versionId, {
+      country: state.country,
+      region: state.region,
+      road: state.road,
+      ratings: state.ratings,
+      unsupervised: state.unsupervised,
+      generalComment: state.generalComment,
+      recoveryCode: state.recoveryCode,
+      recoveredVersion: state.recoveredVersion,
+      showCode: !$("#recovery-box").hidden,
+    });
+  }
+  function switchVersion(next: string) {
+    if (next === state.versionId) return;
+    saveDraft();
+    const draft = drafts.get(next);
+    state.versionId = next;
+    state.recoveryCode = draft?.recoveryCode ?? "";
+    state.recoveredVersion = draft?.recoveredVersion ?? "";
+    applyVote(draft
+      ? { ...draft, version: next }
+      : { version: next, country: state.country, region: state.region, road: state.road });
+    $("#recover-code").value = "";
+    $("#recovery-box").hidden = true;
+    $("#recovery-box").innerHTML = "";
+    showRecoverStatus("");
+    showRecoverError("");
+    showStatus("");
+    showError("");
+    renderStoredCode();
+    if (draft?.showCode && draft.recoveryCode) showRecoveryBox(draft.recoveryCode);
+  }
+
+  versionSel.addEventListener("change", () => {
+    if (state.busy || recovering || !state.versions.some((v) => v.id === versionSel.value)) {
+      versionSel.value = state.versionId;
+      return;
+    }
+    switchVersion(versionSel.value);
+    rememberVersionInUrl(state.versionId, true);
+  });
   countrySel.addEventListener("change", () => {
     state.country = countrySel.value;
     state.region = "";
@@ -375,9 +451,9 @@ export function mountForm(root) {
       box.innerHTML = "";
       return;
     }
-    const link = recoveryLink(code, lang);
+    const link = recoveryLink(code, lang, state.versionId);
     box.innerHTML =
-      '<p class="stored-line"><span id="stored-code-label">' + esc(rt.storedLabel) + '</span> <code class="stored-value" id="stored-code-value">' + esc(code) + "</code>" +
+      '<p class="stored-line"><span id="stored-code-label">' + esc((lang === "en" ? "Your code for " : "Dein Code für ") + selectedLabel() + ":") + '</span> <code class="stored-value" id="stored-code-value">' + esc(code) + "</code>" +
       '<button type="button" class="stored-copy" data-stored-copy="code">' + esc(rt.copy) + "</button></p>" +
       '<p class="stored-line stored-link-line"><span class="stored-link-label">' + esc(rt.linkLabel) + ':</span> <a class="stored-link" id="stored-link-value" href="' + esc(link) + '">' + esc(link) + "</a>" +
       '<button type="button" class="stored-copy" data-stored-copy="link">' + esc(rt.copy) + "</button></p>" +
@@ -396,6 +472,8 @@ export function mountForm(root) {
   }
 
   async function retrieve(raw, fromStored = false) {
+    if (!configLoaded) await configReady;
+    if (state.busy || recovering) return false;
     showRecoverStatus("");
     showRecoverError("");
     const input = $("#recover-code");
@@ -418,6 +496,8 @@ export function mountForm(root) {
     input.value = code;
     const button = $("#recover-submit");
     button.disabled = true;
+    recovering = true;
+    syncVersionLock();
     showRecoverStatus(rt.loading);
     try {
       const requestedVersion = state.versionId;
@@ -445,10 +525,16 @@ export function mountForm(root) {
         return false;
       }
       const vote = await response.json();
-      applyVote(vote);
+      if ((vote.version && vote.version !== requestedVersion) || state.versionId !== requestedVersion) {
+        showRecoverStatus("");
+        showRecoverError(rt.notFound);
+        return false;
+      }
+      applyVote({ ...vote, version: requestedVersion });
       state.recoveryCode = code;
-      state.recoveredVersion = vote.version || state.versionId;
-      storeRecoveryCode(state.recoveredVersion, code);
+      state.recoveredVersion = requestedVersion;
+      storeRecoveryCode(requestedVersion, code);
+      updateVersionLinks(state.versionId);
       renderStoredCode();
       showStatus("");
       showError("");
@@ -461,6 +547,8 @@ export function mountForm(root) {
       return false;
     } finally {
       button.disabled = false;
+      recovering = false;
+      syncVersionLock();
     }
   }
 
@@ -495,7 +583,7 @@ export function mountForm(root) {
 
   function showRecoveryBox(code) {
     const box = $("#recovery-box");
-    const link = recoveryLink(code, lang);
+    const link = recoveryLink(code, lang, state.versionId);
     box.innerHTML =
       '<h2 id="recovery-box-title">' + esc(rt.boxTitle) + "</h2>" +
       '<div class="code-row"><code class="code-value" id="recovery-code-value">' + esc(code) + "</code>" +
@@ -510,7 +598,9 @@ export function mountForm(root) {
   }
 
   $("#form-submit").addEventListener("click", async () => {
-    if (state.busy) return;
+    if (state.busy || recovering) return;
+    if (!configLoaded) await configReady;
+    if (state.busy || recovering) return;
     showError("");
     showStatus("");
     clearCritHint();
@@ -545,25 +635,27 @@ export function mountForm(root) {
     const submit = $("#form-submit");
     state.busy = true;
     submit.disabled = true;
+    syncVersionLock();
+    const submittedVersion = state.versionId;
     try {
       const response = await fetch(apiOrigin() + "/api/tad", {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({
           deviceId: getOrCreateDeviceId(),
-          versionId: state.versionId,
+          versionId: submittedVersion,
           country: state.country,
           region: state.region,
           road: state.road,
           unsupervised: state.unsupervised,
           generalComment: state.generalComment,
           ratings: state.ratings,
-          ...(state.recoveryCode && state.recoveredVersion === state.versionId ? { recoveryCode: state.recoveryCode } : {}),
+          ...(state.recoveryCode && state.recoveredVersion === submittedVersion ? { recoveryCode: state.recoveryCode } : {}),
         }),
       });
       const body = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(voteErrorText(body, lang, t.saveError, TAD_CRITERIA.length, state.minScored));
-      const voteParams: Record<string, string> = { version: state.versionId, country: state.country };
+      const voteParams: Record<string, string> = { version: submittedVersion, country: state.country };
       if (state.region) voteParams.region = state.region;
       trackEvent("tad_vote_submitted", voteParams);
       showStatus(body.updated ? t.savedUpdate : t.savedNew);
@@ -571,9 +663,9 @@ export function mountForm(root) {
       if (issued) {
         const code = formatRecoveryCode(issued);
         state.recoveryCode = code;
-        state.recoveredVersion = state.versionId;
+        state.recoveredVersion = submittedVersion;
         showRecoveryBox(code);
-        storeRecoveryCode(state.versionId, code);
+        storeRecoveryCode(submittedVersion, code);
         renderStoredCode();
       }
     } catch (err) {
@@ -587,9 +679,12 @@ export function mountForm(root) {
     } finally {
       state.busy = false;
       submit.disabled = false;
+      syncVersionLock();
     }
   });
 
+  let configLoaded = false;
+  const linkedVersion = requestedVersion(location.search);
   const configReady = fetch(apiOrigin() + "/api/tad?op=config")
     .then((r) => r.json())
     .then((config) => {
@@ -599,14 +694,23 @@ export function mountForm(root) {
         renderCountries();
         renderRegions();
       }
-      if (config.versions?.length) {
-        state.versions = config.versions;
-        if (!state.versions.some((v) => v.id === state.versionId)) state.versionId = state.versions[0].id;
-        renderVersions();
+      state.versions = versionsFromConfig(config, DEFAULT_VERSIONS);
+      const initial = currentVersion(state.versions, config);
+      const next = initialVersion(state.versions, config, linkedVersion);
+      if (next && next.id !== state.versionId) {
+        // Preserve entries typed before the configuration arrived unless a link selects another version.
+        if (linkedVersion || !initial) switchVersion(next.id);
+        else state.versionId = next.id;
       }
+      renderVersions();
+      updateVersionLinks(state.versionId);
       renderStoredCode();
     })
-    .catch(() => undefined);
+    .catch(() => undefined)
+    .finally(() => { configLoaded = true; });
+
+  versionSel.disabled = true;
+  configReady.then(() => syncVersionLock());
 
   renderScoredCounter();
   renderStoredCode();
@@ -614,7 +718,15 @@ export function mountForm(root) {
   const urlCode = new URLSearchParams(location.search).get("code");
   if (urlCode !== null && urlCode.trim()) {
     $("#recover-code").value = urlCode.trim();
-    configReady.catch(() => undefined).then(() => retrieve(urlCode)).then((ok) => {
+    configReady.catch(() => undefined).then(() => {
+      if (linkedVersion && linkedVersion !== state.versionId) {
+        showRecoverError(lang === "en"
+          ? "This software version is not available. Please choose the software version for your code."
+          : "Diese Softwareversion ist nicht verfügbar. Bitte wähle die Softwareversion zu deinem Code.");
+        return false;
+      }
+      return retrieve(urlCode);
+    }).then((ok) => {
       if (ok) scrollToField("tad-recover");
     });
   }

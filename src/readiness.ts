@@ -1,6 +1,7 @@
 import { DEFAULT_VERSIONS, apiOrigin, esc, versionLabel } from "./data";
 import { type Lang, getLang } from "./i18n";
 import { provideSummaryConfig } from "./summaries";
+import { currentVersion, versionsFromConfig } from "./versions";
 
 export type ReadinessTone = "empty" | "low" | "midlow" | "mid" | "high";
 
@@ -106,12 +107,14 @@ export async function mountReadiness(root: HTMLElement | null) {
 
   try {
     let version = DEFAULT_VERSIONS[0];
+    let versions = DEFAULT_VERSIONS;
     try {
       const cfgRes = await fetch(apiOrigin() + "/api/tad?op=config");
       if (cfgRes.ok) {
         const cfg = await cfgRes.json();
         provideSummaryConfig(cfg);
-        if (cfg.versions?.length) version = cfg.versions[0];
+        versions = versionsFromConfig(cfg, DEFAULT_VERSIONS);
+        version = currentVersion(versions, cfg);
       }
     } catch {
       /* fallback to default version */
@@ -129,7 +132,7 @@ export async function mountReadiness(root: HTMLElement | null) {
       '<div class="card readiness-card tone-' + verdict.tone + '" aria-live="polite">' +
       '<div class="readiness-top">' +
       '<span class="readiness-kicker">' + esc(titleText) + "</span>" +
-      '<span class="readiness-ver">' + esc(vLabel) + "</span>" +
+      '<span class="readiness-ver">' + esc((lang === "en" ? "Current version: " : "Aktuelle Version: ") + vLabel) + "</span>" +
       "</div>" +
       '<p class="readiness-pct">' + esc(verdict.percentText) + "</p>" +
       '<p class="readiness-badge tone-' + verdict.tone + '">' + esc(verdict.label) + "</p>" +
@@ -139,6 +142,10 @@ export async function mountReadiness(root: HTMLElement | null) {
       '<p class="readiness-meta">' + esc(verdict.detail) + "</p>" +
       '<p class="readiness-sub">' + esc(subText) + "</p>" +
       '<a class="readiness-link" href="' + ratingsHref + '">' + esc(linkText) + " →</a>" +
+      (versions.length > 1
+        ? '<a class="readiness-other" id="readiness-other-versions" href="' + esc(ratingsHref + "?version=" + encodeURIComponent(versions.find((v) => v.id !== version.id).id)) + '">' +
+          esc(lang === "en" ? "See ratings for other software versions" : "Bewertungen anderer Softwareversionen ansehen") + "</a>"
+        : "") +
       "</div>";
   } catch {
     root.innerHTML =
