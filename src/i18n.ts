@@ -144,7 +144,7 @@ export const UI = {
     cookieSettings: "Cookie-Einstellungen",
     // Form
     chooseVersion: "Version wählen",
-    tadVersion: "TAD-Version",
+    tadVersion: "Softwareversion",
     whereDrive: "Wo fährst du?",
     country: "Land",
     pleaseChoose: "Bitte wählen",
@@ -167,7 +167,7 @@ export const UI = {
     savedNew: "Deine Stimme wurde gespeichert.",
     saveError: "Die Stimme konnte nicht gespeichert werden.",
     // Results
-    version: "Version",
+    version: "Softwareversion",
     all: "Alle",
     loadError: "Die Bewertungen konnten nicht geladen werden.",
     unavailable: "Ergebnisse nicht verfügbar.",
@@ -189,7 +189,7 @@ export const UI = {
     cookieSettings: "Cookie settings",
     // Form
     chooseVersion: "Choose version",
-    tadVersion: "TAD version",
+    tadVersion: "Software version",
     whereDrive: "Where do you drive?",
     country: "Country",
     pleaseChoose: "Please select",
@@ -212,7 +212,7 @@ export const UI = {
     savedNew: "Your rating has been saved.",
     saveError: "Could not save your rating.",
     // Results
-    version: "Version",
+    version: "Software version",
     all: "All",
     loadError: "Could not load the ratings.",
     unavailable: "Results unavailable.",

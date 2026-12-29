@@ -11,6 +11,7 @@ import {
 import { getReadinessVerdict } from "./readiness";
 import { commentCountFor, parseCommentCounts } from "./comment-counts";
 import { mountSummaries, provideSummaryConfig } from "./summaries";
+import { initialVersion, rememberVersionInUrl, requestedVersion, updateVersionLinks, versionHint, versionsFromConfig } from "./versions";
 
 const GENERAL_CRITERION_ID = "general";
 
@@ -35,7 +36,7 @@ export function mountResults(root) {
     ? "General community comments on this version"
     : "Allgemeine Kommentare der Community zu dieser Version";
 
-  const state = { versions: DEFAULT_VERSIONS, version: "tad-14.3.13", country: "", region: "", road: "" };
+  const state = { versions: DEFAULT_VERSIONS, version: DEFAULT_VERSIONS[0].id, country: "", region: "", road: "" };
 
   function setCommentCount(button, count) {
     if (!button || !button.isConnected) return;
@@ -67,7 +68,7 @@ export function mountResults(root) {
 
   root.innerHTML =
     '<div class="card filters">' +
-    '<div><label class="fld" for="f-version" style="margin-top:0">' + esc(t.version) + '</label><select id="f-version"></select></div>' +
+    '<div><label class="fld" for="f-version" style="margin-top:0">' + esc(t.version) + '</label><select id="f-version" aria-describedby="f-version-hint"></select><p class="scale-note version-hint" id="f-version-hint" aria-live="polite"></p></div>' +
     '<div><label class="fld" for="f-country">' + esc(t.country) + '</label><select id="f-country"><option value="">' + esc(t.all) + "</option></select></div>" +
     '<div><label class="fld" for="f-region" id="f-region-label">' + esc(regionLabelFor("", lang)) + '</label><select id="f-region"></select></div>' +
     '<div><label class="fld" for="f-road">' + esc(t.mostlyDrive) + '</label><select id="f-road"><option value="">' + esc(t.all) + "</option>" +
@@ -79,8 +80,16 @@ export function mountResults(root) {
   const $ = (s) => root.querySelector(s);
   const vSel = $("#f-version"), cSel = $("#f-country"), rSel = $("#f-region"), roadSel = $("#f-road");
 
+  function selectedVersion() {
+    return state.versions.find((v) => v.id === state.version) ?? state.versions[0];
+  }
   function renderVersions() {
     vSel.innerHTML = state.versions.map((v) => '<option value="' + esc(v.id) + '"' + (v.id === state.version ? " selected" : "") + ">" + esc(versionLabel(v, state.country)) + "</option>").join("");
+    vSel.value = state.version;
+    const hint = versionHint(selectedVersion(), lang);
+    const hintEl = $("#f-version-hint");
+    hintEl.textContent = hint;
+    hintEl.hidden = !hint;
   }
   function renderCountries() {
     const countries = sortedCountries(lang);
@@ -111,8 +120,24 @@ export function mountResults(root) {
   renderRegions();
 
   let token = 0;
-  let summarySection: HTMLElement | null = null;
+  const summarySections = new Map<string, HTMLElement>();
+  let summaryVersion = state.version;
+  let summaryStarted = false;
+  function showSummary(version: string) {
+    summaryVersion = version;
+    if (summaryStarted && !requestedSummaries.has(version)) {
+      requestedSummaries.add(version);
+      void mountSummaries((section) => {
+        summarySections.set(version, section);
+        if (summaryVersion === version) placeSummaries();
+      }, true, Promise.resolve(version));
+    }
+    placeSummaries();
+  }
+  const requestedSummaries = new Set<string>();
   function placeSummaries() {
+    const summarySection = summarySections.get(summaryVersion);
+    document.getElementById("community-summaries")?.remove();
     if (!summarySection) return;
     const body = $("#results-body");
     const firstGroup = body.querySelector(":scope > .group");
@@ -121,6 +146,7 @@ export function mountResults(root) {
   }
   async function load() {
     const mine = ++token;
+    if (summaryVersion !== state.version) showSummary(state.version);
     const err = $("#results-error");
     err.hidden = true;
     const params = new URLSearchParams({ op: "results", version: state.version });
@@ -143,7 +169,7 @@ export function mountResults(root) {
   function render(results) {
     const u = results.unsupervised || { ja: 0, nein: 0, total: 0, jaPercent: null, hidden: false };
     const verdict = getReadinessVerdict(u.jaPercent, Number(u.ja || 0), Number(u.total || 0), Boolean(u.hidden), lang);
-    let html = '<p class="count">' + esc(t.votesCount(results.voteCount)) + "</p>";
+    let html = '<p class="count" id="results-version">' + esc(String(versionLabel(selectedVersion(), state.country))) + " · " + esc(t.votesCount(results.voteCount)) + "</p>";
     html += '<div class="card"><h2 style="font-size:21px">' + TAD_UNSUPERVISED_LABEL + "</h2>" +
       (u.hidden
         ? '<p class="stat">' + esc(t.tooFewVotes(u.total)) + "</p>"
@@ -178,8 +204,14 @@ export function mountResults(root) {
     fillCommentCounts($("#results-body"), { ...state }, () => mine === token);
   }
 
-  vSel.addEventListener("change", () => { state.version = vSel.value; load(); });
-  cSel.addEventListener("change", () => { state.country = cSel.value; state.region = ""; renderRegions(); renderVersions(); load(); });
+  vSel.addEventListener("change", () => {
+    if (!state.versions.some((v) => v.id === vSel.value)) return;
+    state.version = vSel.value;
+    renderVersions();
+    rememberVersionInUrl(state.version);
+    changeFilters();
+  });
+  cSel.addEventListener("change", () => { state.country = cSel.value; state.region = ""; renderRegions(); renderVersions(); changeFilters(); });
   rSel.addEventListener("change", () => {
     state.region = rSel.value;
     if (state.region) {
@@ -188,9 +220,20 @@ export function mountResults(root) {
       renderRegions();
       renderVersions();
     }
-    load();
+    changeFilters();
   });
-  roadSel.addEventListener("change", () => { state.road = roadSel.value; load(); });
+  roadSel.addEventListener("change", () => { state.road = roadSel.value; changeFilters(); });
+
+  let filtersTouched = false;
+  function changeFilters() {
+    if (!configLoaded) {
+      filtersTouched = true;
+      ++token;
+    }
+    document.querySelectorAll<HTMLDialogElement>("dialog.cmt").forEach((d) => { d.close(); d.remove(); });
+    $("#results-body").innerHTML = '<p class="count">' + (lang === "en" ? "Loading ratings..." : "Bewertungen werden geladen...") + "</p>";
+    if (configLoaded) load();
+  }
 
   root.addEventListener("click", (e) => {
     const b = e.target.closest("[data-comments]");
@@ -198,6 +241,7 @@ export function mountResults(root) {
   });
 
   async function openComments(criterionId, opener) {
+    const filters = { version: state.version, country: state.country, region: state.region, road: state.road };
     const isGeneral = criterionId === GENERAL_CRITERION_ID;
     const item = isGeneral ? null : TAD_CRITERIA.find((c) => c.id === criterionId);
     const critLabel = isGeneral ? generalSubtitle : (item ? criterionText(item.id, item.text, lang) : "");
@@ -206,7 +250,7 @@ export function mountResults(root) {
     dlg.className = "cmt";
     dlg.setAttribute("aria-labelledby", "tad-comments-title");
     dlg.innerHTML = '<div class="dlg-head"><h2 id="tad-comments-title">' + esc(dlgTitle) + '</h2><button type="button" class="chip" data-close>' + esc(t.close) + "</button></div>" +
-      '<p class="scale-note">' + esc(critLabel) + '</p><div data-list><p class="scale-note">' + esc(t.loadingComments) + "</p></div>";
+      '<p class="scale-note">' + esc(critLabel + " · " + String(versionLabel(selectedVersion(), state.country))) + '</p><div data-list><p class="scale-note">' + esc(t.loadingComments) + "</p></div>";
     document.body.appendChild(dlg);
     dlg.querySelector("[data-close]").addEventListener("click", () => dlg.close());
     dlg.addEventListener("click", (e) => { if (e.target === dlg) dlg.close(); });
@@ -216,10 +260,10 @@ export function mountResults(root) {
       const collected = [];
       let offset = 0;
       for (;;) {
-        const params = new URLSearchParams({ op: "comments", version: state.version, criterion: criterionId, offset: String(offset) });
-        if (state.country) params.set("country", state.country);
-        if (state.region) params.set("region", state.region);
-        if (state.road) params.set("road", state.road);
+        const params = new URLSearchParams({ op: "comments", version: filters.version, criterion: criterionId, offset: String(offset) });
+        if (filters.country) params.set("country", filters.country);
+        if (filters.region) params.set("region", filters.region);
+        if (filters.road) params.set("road", filters.road);
         const page = await apiGet("/api/tad?" + params.toString(), t.loadError);
         collected.push(...page.items);
         if (page.nextOffset == null) break;
@@ -239,6 +283,12 @@ export function mountResults(root) {
     }
   }
 
+  const linkedVersion = requestedVersion(location.search);
+  let configLoaded = false;
+  if (!linkedVersion) {
+    load();
+    startSummaries();
+  }
   apiGet("/api/tad?op=config", t.loadError)
     .then((config) => {
       provideSummaryConfig(config);
@@ -246,17 +296,28 @@ export function mountResults(root) {
         renderCountries();
         renderRegions();
       }
-      if (config.versions?.length) {
-        state.versions = config.versions;
-        if (!state.versions.some((v) => v.id === state.version)) state.version = state.versions[0].id;
-        renderVersions();
-      }
+      state.versions = versionsFromConfig(config, DEFAULT_VERSIONS);
+      const chosen = initialVersion(state.versions, config, linkedVersion);
+      const changed = chosen && chosen.id !== state.version;
+      if (chosen) state.version = chosen.id;
+      renderVersions();
+      updateVersionLinks(state.version);
+      configLoaded = true;
+      startSummaries();
+      if (!linkedVersion && (changed || filtersTouched)) load();
+      else if (linkedVersion) load();
     })
-    .catch(() => provideSummaryConfig(null));
+    .catch(() => {
+      provideSummaryConfig(null);
+      configLoaded = true;
+      renderVersions();
+      updateVersionLinks(state.version);
+      startSummaries();
+      if (linkedVersion || filtersTouched) load();
+    });
 
-  void mountSummaries((section) => {
-    summarySection = section;
-    placeSummaries();
-  }, true);
-  load();
+  function startSummaries() {
+    summaryStarted = true;
+    showSummary(state.version);
+  }
 }

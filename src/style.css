@@ -305,3 +305,11 @@ select:disabled{background-color:var(--line2);color:var(--soft)}
 .community-summary-meta{margin:0;font-size:13px;line-height:1.4;color:var(--muted)}
 @media (max-width:480px){.community-summaries>h2{font-size:24px}.community-summary{padding:18px;border-radius:22px}}
 @media (min-width:760px){.community-summaries-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.filters > div{min-width:0}
+.version-hint{font-size:13px;margin-top:6px}
+#tad-version,#f-version{min-width:0;text-overflow:ellipsis}
+.readiness-other{font-size:14px;color:var(--muted);text-decoration:underline}
+.version-history{margin-top:10px;font-size:14px;color:var(--muted)}
+.version-history summary{cursor:pointer;width:fit-content;padding:4px 0}
+.version-history ul{margin:8px 0 0;padding-left:20px}
+.version-history li+li{margin-top:4px}

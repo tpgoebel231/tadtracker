@@ -1,7 +1,7 @@
 import "./style.css";
 import { mountLayout } from "./layout";
 import { mountReadiness } from "./readiness";
-import { mountSummaries } from "./summaries";
+import { currentSummaryVersion, mountSummaries } from "./summaries";
 
 mountLayout("start");
 const readiness = document.getElementById("readiness-widget");
@@ -11,5 +11,5 @@ if (readiness) {
     const hero = readiness.closest(".hero");
     if (hero) hero.after(section);
     else readiness.after(section);
-  });
+  }, false, currentSummaryVersion());
 }
