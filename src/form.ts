@@ -1,5 +1,8 @@
 import { trackEvent } from "./analytics";
 import {
+  countScored, firstUnscored, minScoredFromConfig, minScoredMessage, scoredCounterText, voteErrorText,
+} from "./min-scored";
+import {
   DEFAULT_VERSIONS, TAD_COMMENT_MAX, TAD_CRITERIA, TAD_GROUPS, TAD_ROADS,
   TAD_UNSUPERVISED_LABEL, apiOrigin, emptyRatings, esc, getOrCreateDeviceId, versionLabel,
 } from "./data";
@@ -82,6 +85,7 @@ export function mountForm(root) {
     busy: false,
     recoveryCode: "",
     recoveredVersion: "",
+    minScored: Math.ceil(TAD_CRITERIA.length / 2),
   };
 
   root.innerHTML =
@@ -140,9 +144,10 @@ export function mountForm(root) {
     '<div class="card"><h3>' + esc(generalTitle) + "</h3>" +
     '<label class="clabel" for="tad-general-comment">' + esc(generalNote) + "</label>" +
     '<textarea id="tad-general-comment" maxlength="' + TAD_COMMENT_MAX + '"></textarea></div>' +
-    '<p class="msg-err" id="form-error" role="alert" hidden></p>' +
     '<p class="msg-ok" id="form-status" role="status" hidden></p>' +
     '<div class="code-box" id="recovery-box" role="region" aria-labelledby="recovery-box-title" hidden></div>' +
+    '<div class="scored-counter" id="scored-counter" data-state="pending"><span id="scored-counter-text"></span><span class="scored-counter-note" id="scored-counter-note"></span></div>' +
+    '<p class="msg-err form-error-box" id="form-error" role="alert" hidden></p>' +
     '<div><button type="button" class="btn p" id="form-submit">' + esc(t.submit) + "</button></div>" +
     "</section></div>";
 
@@ -219,15 +224,67 @@ export function mountForm(root) {
     li.querySelectorAll(".score").forEach((b) => b.addEventListener("click", () => {
       state.ratings[id].score = Number(b.dataset.score);
       renderCrit(id);
+      clearCritHint();
+      renderScoredCounter();
     }));
     li.querySelector("[data-rare]").addEventListener("click", () => {
       state.ratings[id].score = null;
       renderCrit(id);
+      renderScoredCounter();
     });
     li.querySelector("textarea").addEventListener("input", (e) => {
       state.ratings[id].comment = e.target.value.slice(0, TAD_COMMENT_MAX);
     });
   });
+
+  const criteriaInOrder = TAD_GROUPS.flatMap((group) => TAD_CRITERIA.filter((c) => c.group === group).map((item) => item.id));
+  let minHintShown = false;
+
+  function clearCritHint() {
+    root.querySelectorAll(".crit-needed").forEach((li) => {
+      li.classList.remove("crit-needed");
+      li.querySelector("[data-min-hint]")?.remove();
+    });
+  }
+
+  function renderScoredCounter() {
+    const total = TAD_CRITERIA.length;
+    const scored = countScored(criteriaInOrder, state.ratings);
+    const ok = scored >= state.minScored;
+    const box = $("#scored-counter");
+    box.dataset.state = ok ? "ok" : "pending";
+    $("#scored-counter-text").textContent = scoredCounterText(scored, total, state.minScored, lang);
+    $("#scored-counter-note").textContent = ok
+      ? (lang === "en" ? "You have rated enough criteria." : "Du hast genug Kriterien benotet.")
+      : (lang === "en" ? "Criteria marked as too rarely tested do not count." : "Als zu selten getestet markierte Kriterien zählen nicht.");
+    if (ok && minHintShown) {
+      minHintShown = false;
+      clearCritHint();
+      showError("");
+    }
+  }
+
+  function showMinScoredHint(text) {
+    minHintShown = true;
+    showError(text);
+    clearCritHint();
+    const first = firstUnscored(criteriaInOrder, state.ratings);
+    if (!first) return;
+    const li = root.querySelector('[data-crit="' + first + '"]');
+    if (!li) return;
+    li.classList.add("crit-needed");
+    const hint = document.createElement("p");
+    hint.className = "crit-min-hint";
+    hint.dataset.minHint = "";
+    hint.textContent = text;
+    li.querySelector(".crit-text").insertAdjacentElement("afterend", hint);
+    const header = document.querySelector(".site-header");
+    const headerHeight = header ? header.getBoundingClientRect().height : 0;
+    const top = li.getBoundingClientRect().top + window.scrollY - headerHeight - 24;
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    window.scrollTo({ top: Math.max(0, top), behavior: reduce ? "auto" : "smooth" });
+    li.querySelector(".score")?.focus({ preventScroll: true });
+  }
 
   function scrollToField(id) {
     const target = document.getElementById(id);
@@ -305,6 +362,9 @@ export function mountForm(root) {
       if (ta) ta.value = state.ratings[c.id].comment;
     });
     generalInput.value = state.generalComment;
+    clearCritHint();
+    minHintShown = false;
+    renderScoredCounter();
   }
 
   function renderStoredCode() {
@@ -450,8 +510,11 @@ export function mountForm(root) {
   }
 
   $("#form-submit").addEventListener("click", async () => {
+    if (state.busy) return;
     showError("");
     showStatus("");
+    clearCritHint();
+    minHintShown = false;
     const gaps = [
       ["tad-country", !state.country],
       ["tad-region", !state.region],
@@ -475,6 +538,10 @@ export function mountForm(root) {
       if (open[0]) scrollToField(open[0]);
       return;
     }
+    if (countScored(criteriaInOrder, state.ratings) < state.minScored) {
+      showMinScoredHint(minScoredMessage(TAD_CRITERIA.length, state.minScored, lang));
+      return;
+    }
     const submit = $("#form-submit");
     state.busy = true;
     submit.disabled = true;
@@ -495,7 +562,7 @@ export function mountForm(root) {
         }),
       });
       const body = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(body.message || t.saveError);
+      if (!response.ok) throw new Error(voteErrorText(body, lang, t.saveError, TAD_CRITERIA.length, state.minScored));
       const voteParams: Record<string, string> = { version: state.versionId, country: state.country };
       if (state.region) voteParams.region = state.region;
       trackEvent("tad_vote_submitted", voteParams);
@@ -511,6 +578,12 @@ export function mountForm(root) {
       }
     } catch (err) {
       showError(err instanceof Error && !(err instanceof TypeError) ? err.message : t.saveError);
+      const errEl = $("#form-error");
+      const rect = errEl.getBoundingClientRect();
+      if (rect.top < 0 || rect.bottom > window.innerHeight) {
+        const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        errEl.scrollIntoView({ block: "center", behavior: reduce ? "auto" : "smooth" });
+      }
     } finally {
       state.busy = false;
       submit.disabled = false;
@@ -520,6 +593,8 @@ export function mountForm(root) {
   const configReady = fetch(apiOrigin() + "/api/tad?op=config")
     .then((r) => r.json())
     .then((config) => {
+      state.minScored = minScoredFromConfig(config?.minScoredCriteria, TAD_CRITERIA.length);
+      renderScoredCounter();
       if (applyConfigCatalog(config)) {
         renderCountries();
         renderRegions();
@@ -533,6 +608,7 @@ export function mountForm(root) {
     })
     .catch(() => undefined);
 
+  renderScoredCounter();
   renderStoredCode();
 
   const urlCode = new URLSearchParams(location.search).get("code");
