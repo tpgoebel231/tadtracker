@@ -1,5 +1,6 @@
 import { DEFAULT_VERSIONS, apiOrigin, esc, versionLabel } from "./data";
 import { type Lang, getLang } from "./i18n";
+import { provideSummaryConfig } from "./summaries";
 
 export type ReadinessTone = "empty" | "low" | "midlow" | "mid" | "high";
 
@@ -109,10 +110,13 @@ export async function mountReadiness(root: HTMLElement | null) {
       const cfgRes = await fetch(apiOrigin() + "/api/tad?op=config");
       if (cfgRes.ok) {
         const cfg = await cfgRes.json();
+        provideSummaryConfig(cfg);
         if (cfg.versions?.length) version = cfg.versions[0];
       }
     } catch {
       /* fallback to default version */
+    } finally {
+      provideSummaryConfig(null);
     }
     const res = await fetch(apiOrigin() + "/api/tad?op=results&version=" + encodeURIComponent(version.id));
     if (!res.ok) throw new Error("fetch failed");

@@ -10,6 +10,7 @@ import {
 } from "./i18n";
 import { getReadinessVerdict } from "./readiness";
 import { commentCountFor, parseCommentCounts } from "./comment-counts";
+import { mountSummaries, provideSummaryConfig } from "./summaries";
 
 const GENERAL_CRITERION_ID = "general";
 
@@ -110,6 +111,14 @@ export function mountResults(root) {
   renderRegions();
 
   let token = 0;
+  let summarySection: HTMLElement | null = null;
+  function placeSummaries() {
+    if (!summarySection) return;
+    const body = $("#results-body");
+    const firstGroup = body.querySelector(":scope > .group");
+    if (firstGroup) body.insertBefore(summarySection, firstGroup);
+    else body.appendChild(summarySection);
+  }
   async function load() {
     const mine = ++token;
     const err = $("#results-error");
@@ -125,6 +134,7 @@ export function mountResults(root) {
     } catch (e) {
       if (mine !== token) return;
       $("#results-body").innerHTML = "";
+      placeSummaries();
       err.textContent = e instanceof TypeError ? t.loadError : (e.message || t.unavailable);
       err.hidden = false;
     }
@@ -163,6 +173,7 @@ export function mountResults(root) {
         }).join("") + "</ul></div>";
     }
     $("#results-body").innerHTML = html;
+    placeSummaries();
     const mine = token;
     fillCommentCounts($("#results-body"), { ...state }, () => mine === token);
   }
@@ -230,6 +241,7 @@ export function mountResults(root) {
 
   apiGet("/api/tad?op=config", t.loadError)
     .then((config) => {
+      provideSummaryConfig(config);
       if (applyConfigCatalog(config)) {
         renderCountries();
         renderRegions();
@@ -240,7 +252,11 @@ export function mountResults(root) {
         renderVersions();
       }
     })
-    .catch(() => undefined);
+    .catch(() => provideSummaryConfig(null));
 
+  void mountSummaries((section) => {
+    summarySection = section;
+    placeSummaries();
+  }, true);
   load();
 }
