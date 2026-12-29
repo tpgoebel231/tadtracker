@@ -1,0 +1,1 @@
+import{m as o}from"./layout-kfPfBkQB.js";import{a as m,m as a}from"./readiness-BxNoGYLA.js";o("start");const e=document.getElementById("readiness-widget");m(e);e&&a(t=>{const s=e.closest(".hero");s?s.after(t):e.after(t)});
