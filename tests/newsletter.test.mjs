@@ -35,9 +35,9 @@ for (const page of pages) {
     assert.doesNotMatch(section, /<form\b|<input\b/i);
     assert.doesNotMatch(section, /[\u2013\u2014]/);
     assert.ok(section.includes(page.lang === "de" ? ">Updates per Mail</h2>" : ">Updates by email</h2>"));
-    assert.ok(section.includes(page.lang === "de"
-      ? 'href="https://techtalktobi.com/de/privacy"'
-      : 'href="https://techtalktobi.com/privacy"'));
+    const depth = page.rel.split("/").length - 1;
+    const prefix = depth === 0 ? "./" : "../".repeat(depth);
+    assert.ok(section.includes('href="' + prefix + (page.lang === "de" ? "datenschutz/" : "en/privacy/") + '"'));
     assert.equal(html.includes('<div class="wrap newsletter compact-ratings">'), Boolean(page.compact));
   });
 }

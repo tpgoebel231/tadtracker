@@ -14,6 +14,8 @@ const htmlFiles = [
   "en/ratings/index.html",
   "en/rollout/index.html",
   "en/about/index.html",
+  "datenschutz/index.html",
+  "en/privacy/index.html",
 ];
 
 for (const rel of htmlFiles) {
@@ -54,3 +56,43 @@ for (const rel of ["ueber/index.html", "en/about/index.html"]) {
 }
 
 console.log("All " + htmlFiles.length + " pages + JS bundles passed verification (canonical, hreflang, GA4, contact, readiness, zero em/en dashes).");
+
+// Privacy policy pages and links
+const privacyPages = {
+  de: { rel: "datenschutz/index.html", other: "en/privacy/", dates: "Stand: 29. Dezember 2026" },
+  en: { rel: "en/privacy/index.html", other: "datenschutz/", dates: "Last updated: December 29, 2026" },
+};
+for (const [lang, own] of Object.entries(privacyPages)) {
+  const html = readFileSync(join(dist, own.rel), "utf8");
+  assert.ok(html.includes('<html lang="' + lang + '">'), own.rel + ": wrong language");
+  const base = lang === "de" ? "https://tadtracker.org/datenschutz/" : "https://tadtracker.org/en/privacy/";
+  assert.ok(html.includes('<link rel="canonical" href="' + base + '">'), own.rel + ": wrong canonical");
+  assert.ok(html.includes('<link rel="alternate" hreflang="de" href="https://tadtracker.org/datenschutz/">'), own.rel);
+  assert.ok(html.includes('<link rel="alternate" hreflang="en" href="https://tadtracker.org/en/privacy/">'), own.rel);
+  assert.ok(html.includes(own.dates), own.rel + ": missing date");
+  const main = html.slice(html.indexOf("<main"), html.indexOf("</main>"));
+  assert.ok(main.includes("Tobias Goebel") && main.includes("Brevo GmbH") && main.includes("Gemini API"), own.rel + ": incomplete privacy policy");
+}
+const sitemap = readFileSync(join(dist, "sitemap.xml"), "utf8");
+for (const url of ["https://tadtracker.org/datenschutz/", "https://tadtracker.org/en/privacy/"]) {
+  assert.ok(sitemap.includes("<loc>" + url + "</loc>"), "sitemap: missing " + url);
+}
+for (const rel of htmlFiles) {
+  const html = readFileSync(join(dist, rel), "utf8");
+  const pageUrl = new URL("https://tadtracker.org/" + rel);
+  const privacyLinks = [...html.matchAll(/<a\b[^>]*href="([^"]+)"[^>]*>(?:Datenschutz|Privacy policy|privacy policy|Privacy)<\/a>/g)].map((m) => m[1]);
+  for (const href of privacyLinks) {
+    const expected = rel.startsWith("en/") ? "https://tadtracker.org/en/privacy/" : "https://tadtracker.org/datenschutz/";
+    assert.equal(new URL(href, pageUrl).href, expected, rel + ": privacy link " + href);
+  }
+  if (html.includes('id="consent-banner"')) {
+    assert.ok(privacyLinks.length > 0, rel + ": no privacy link");
+  }
+}
+for (const f of ["", ...readdirSync(assetsDir).map((n) => "assets/" + n)]) {
+  const targets = f ? [f] : htmlFiles;
+  for (const rel of targets) {
+    const content = readFileSync(join(dist, rel), "utf8");
+    assert.ok(!/techtalktobi\.com\/(?:de\/)?privacy/.test(content), rel + ": old privacy link remains");
+  }
+}

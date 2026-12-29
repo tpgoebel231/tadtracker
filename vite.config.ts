@@ -16,6 +16,8 @@ export default defineConfig({
         enRatings: resolve(__dirname, "en/ratings/index.html"),
         enRollout: resolve(__dirname, "en/rollout/index.html"),
         enAbout: resolve(__dirname, "en/about/index.html"),
+        privacy: resolve(__dirname, "datenschutz/index.html"),
+        enPrivacy: resolve(__dirname, "en/privacy/index.html"),
         notfound: resolve(__dirname, "404.html"),
       },
     },
