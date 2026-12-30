@@ -54,7 +54,7 @@ export function initialVersion(versions: any[], config: any, requested: string):
 /* Date hints only. These entries never add a version that the backend config does not list. */
 const KNOWN_SINCE: Record<string, { de: string; en: string; nl: string }> = {
   "tad-14.2.2.5": { de: "Im Einsatz seit April 2026", en: "In use since April 2026", nl: "In gebruik sinds april 2026" },
-  "tad-14.2.2.6": { de: "Im Einsatz seit Sommer 2026", en: "In use since summer 2026", nl: "In gebruik sinds zomer 2026" },
+  "tad-14.2.2.6": { de: "Im Einsatz seit Sommer 2026", en: "In use since summer 2026", nl: "In gebruik sinds de zomer van 2026" },
   "tad-14.2.2.7": { de: "Im Einsatz seit 10. November 2026", en: "In use since November 10, 2026", nl: "In gebruik sinds 10 november 2026" },
   "tad-14.3.13": { de: "Im Einsatz seit 4. Dezember 2026", en: "In use since December 4, 2026", nl: "In gebruik sinds 4 december 2026" },
 };
@@ -100,7 +100,7 @@ function formatHint(raw: string, lang: string): string {
   }
   if (lang === "de" && /^summer \d{4}$/i.test(text)) return prefix + text.replace(/^summer/i, "Sommer");
   if (lang === "en" && /^summer /i.test(text)) return prefix + "summer " + text.slice(7);
-  if (lang === "nl" && /^summer \d{4}$/i.test(text)) return prefix + text.replace(/^summer/i, "zomer");
+  if (lang === "nl" && /^summer \d{4}$/i.test(text)) return prefix + text.replace(/^summer/i, "de zomer van");
   const translated: Record<string, string> = {
     january: "Januar", february: "Februar", march: "März", april: "April", may: "Mai", june: "Juni",
     july: "Juli", august: "August", september: "September", october: "Oktober", november: "November", december: "Dezember",

@@ -61,15 +61,15 @@ const EN_MESSAGES: Record<string, string> = {
 
 const NL_MESSAGES: Record<string, string> = {
   "Bitte nicht bei jedem Kriterium dieselbe Note vergeben. Die Stimme wurde nicht gespeichert.":
-    "Geef niet bij elk criterium hetzelfde cijfer. Je beoordeling is niet opgeslagen.",
+    "Geef niet elk criterium hetzelfde cijfer. Je beoordeling is niet opgeslagen.",
   "Diese Bewertung weicht in mehreren Kriterien stark vom bisherigen Mittelwert ab und wurde nicht gespeichert. Bitte prüfe deine Noten.":
     "Deze beoordeling wijkt bij meerdere criteria sterk af van het huidige gemiddelde en is niet opgeslagen. Controleer je cijfers.",
   "Kommentar muss Text sein.":
-    "Een opmerking moet tekst zijn.",
+    "Een opmerking mag alleen uit tekst bestaan.",
   "Ungültige Anfrage.":
-    "Ongeldige aanvraag.",
+    "Ongeldig verzoek.",
   "Wiederherstellungscode ist ungültig.":
-    "De herstelcode is ongeldig.",
+    "Je persoonlijke code is ongeldig.",
   "Gerätekennung fehlt oder ist ungültig.":
     "De apparaat-ID ontbreekt of is ongeldig.",
   "Unbekannte Version.":
@@ -79,33 +79,33 @@ const NL_MESSAGES: Record<string, string> = {
   "Bitte eine Region wählen.":
     "Kies een regio.",
   "Bitte Stadt, Land oder Autobahn wählen.":
-    "Kies stad, buitenweg of snelweg.",
+    "Kies binnen de bebouwde kom, buiten de bebouwde kom of snelweg.",
   "Bitte die Frage READY FOR UNSUPERVISED? mit Ja oder Nein beantworten.":
-    "Beantwoord de vraag Klaar voor Unsupervised? met Ja of Nee.",
+    "Beantwoord de vraag \"Klaar voor Unsupervised?\" met Ja of Nee.",
   "Bewertungen fehlen.":
-    "Beoordelingen ontbreken.",
+    "Je hebt nog geen cijfers gegeven.",
   "Bitte jedes Kriterium bewerten oder als zu selten getestet markieren.":
-    "Beoordeel elk criterium of markeer het als te zelden getest.",
+    "Beoordeel elk criterium of kies te weinig getest.",
   "Bewertungen müssen ganze Zahlen von 0 bis 10 sein, oder zu selten getestet.":
-    "Beoordelingen moeten hele getallen van 0 tot 10 zijn, of te zelden getest.",
+    "Geef een heel cijfer van 0 tot en met 10 of kies te weinig getest.",
   "Unbekanntes Kriterium.":
     "Onbekend criterium.",
   "Diese Herkunft darf die Bewertung nicht aufrufen.":
-    "Deze website mag geen beoordelingen versturen.",
+    "Vanaf deze website kunnen geen beoordelingen worden verstuurd.",
   "Zu viele Anfragen. Bitte kurz warten.":
-    "Te veel aanvragen. Wacht even.",
+    "Te veel verzoeken. Wacht even.",
   "Zu viele Versuche. Bitte kurz warten.":
     "Te veel pogingen. Wacht even.",
   "Zu viele Stimmen von diesem Netz. Bitte kurz warten.":
-    "Te veel beoordelingen vanaf dit netwerk. Wacht even.",
+    "Er zijn te veel beoordelingen via dit netwerk verstuurd. Wacht even.",
   "Code unbekannt.":
     "Code niet gevonden.",
   "Die Bewertung ist auf diesem Server noch nicht eingerichtet.":
-    "Beoordelingen zijn op deze server nog niet ingesteld.",
+    "Op deze server kun je nog geen beoordelingen geven.",
   "Die Anfrage ist zu groß.":
-    "De aanvraag is te groot.",
+    "Het verzoek is te groot.",
   "Bitte JSON senden.":
-    "Ongeldig aanvraagformaat.",
+    "Ongeldig verzoekformaat.",
   "Bitte die Angaben prüfen.":
     "Controleer je invoer.",
   "Etwas ist schiefgelaufen.":
@@ -128,9 +128,9 @@ export const VOTE_SAVE_TEXT: Record<"de" | "en" | "nl", { network: string; devic
     restored: "Your earlier answers were restored.",
   },
   nl: {
-    network: "Je beoordeling is niet opgeslagen, omdat er via deze internetverbinding net veel beoordelingen zijn binnengekomen. Onderweg delen veel mensen dezelfde verbinding. Probeer het later opnieuw of schakel over van mobiele data naar wifi.",
-    device: "Je hebt in korte tijd heel vaak opgeslagen. Wacht een paar minuten en probeer het dan opnieuw.",
-    restored: "Je eerdere antwoorden zijn hersteld.",
+    network: "Je beoordeling is niet opgeslagen, omdat we via deze internetverbinding net veel beoordelingen hebben ontvangen. Op mobiele netwerken delen veel mensen dezelfde verbinding. Probeer het later opnieuw of schakel over van mobiele data naar wifi.",
+    device: "Je hebt te vaak kort achter elkaar opgeslagen. Wacht een paar minuten en probeer het dan opnieuw.",
+    restored: "Je eerdere antwoorden zijn teruggezet.",
   },
 };
 

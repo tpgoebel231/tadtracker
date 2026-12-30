@@ -43,22 +43,22 @@ const RECOVERY_TEXT = {
   },
   nl: {
     title: "Mijn beoordeling ophalen",
-    note: "Heb je al eens een beoordeling gegeven en je persoonlijke code bewaard? Vul hem hier in, dan wordt je beoordeling geladen en kun je hem bekijken of wijzigen.",
+    note: "Heb je al eerder een beoordeling gegeven en je persoonlijke code bewaard? Vul de code hier in om je beoordeling te bekijken of te wijzigen.",
     label: "Persoonlijke code",
     placeholder: "TAD-XXXX-XXXX-XXXX",
     button: "Ophalen",
-    loading: "Beoordeling wordt geladen ...",
-    loaded: "Je opgeslagen beoordeling is geladen. Je kunt hem bekijken of wijzigen en opnieuw versturen. Daarbij wordt je eerdere beoordeling overschreven.",
+    loading: "Beoordeling laden...",
+    loaded: "Je opgeslagen beoordeling is geladen. Je kunt deze bekijken of wijzigen en opnieuw versturen. De nieuwe beoordeling overschrijft je vorige beoordeling.",
     notFound: "Code niet gevonden. Controleer of je hem goed hebt ingevuld.",
     limited: "Te veel pogingen. Wacht een paar minuten en probeer het dan opnieuw.",
-    error: "Je beoordeling kon nu niet worden opgehaald. Probeer het later nog eens.",
+    error: "Je beoordeling kan op dit moment niet worden opgehaald. Probeer het later opnieuw.",
     empty: "Vul je persoonlijke code in.",
     boxTitle: "Je persoonlijke code",
-    boxNote: "Met deze code kun je je beoordeling later op elk apparaat ophalen en wijzigen. Bewaar hem goed, want wie de code heeft, kan de beoordeling wijzigen.",
+    boxNote: "Met deze code kun je je beoordeling later op elk apparaat ophalen en wijzigen. Bewaar hem goed: iedereen die de code heeft, kan je beoordeling wijzigen.",
     linkLabel: "Je persoonlijke link",
     copy: "Kopiëren",
     copied: "Gekopieerd",
-    copyFail: "Selecteer en kopieer",
+    copyFail: "Selecteer en kopieer zelf",
     storedLabel: "Je code voor deze versie:",
     storedLoad: "Mijn beoordeling laden",
     storedNote: "Deze browser heeft je code voor deze versie opgeslagen.",
@@ -96,7 +96,7 @@ export function mountForm(root) {
     ? {
         where: "Locatie", criteria: "Criteria", submit: "Versturen", navAria: "Onderdelen van het formulier",
         addComment: "Opmerking toevoegen", editComment: "Opmerking bewerken",
-        partial: (n) => "Je hoeft niet alles in één keer in te vullen: vanaf " + n + " beoordeelde criteria kun je versturen en later verdergaan met je herstelcode.",
+        partial: (n) => "Je hoeft niet alles in één keer in te vullen: na " + n + " beoordeelde criteria kun je je beoordeling versturen en later verdergaan met je persoonlijke code.",
         unsup: "Klaar voor Unsupervised?",
       }
     : lang === "en"
@@ -115,7 +115,7 @@ export function mountForm(root) {
   const generalNote = lang === "en"
     ? "Optional overall impression of this TAD version (plain text, max " + TAD_COMMENT_MAX + " characters)."
     : lang === "nl"
-      ? "Optionele algemene indruk van deze TAD-versie (platte tekst, maximaal " + TAD_COMMENT_MAX + " tekens)."
+      ? "Je algemene indruk van deze TAD-versie (optioneel, alleen tekst, maximaal " + TAD_COMMENT_MAX + " tekens)."
       : "Optionaler Gesamteindruck zu dieser TAD-Version (Klartext, höchstens " + TAD_COMMENT_MAX + " Zeichen).";
 
   const state = {
@@ -430,7 +430,7 @@ export function mountForm(root) {
     $("#scored-counter-text").textContent = scoredCounterText(scored, total, state.minScored, lang);
     $("#scored-counter-note").textContent = ok
       ? (lang === "en" ? "You have rated enough criteria." : lang === "nl" ? "Je hebt genoeg criteria beoordeeld." : "Du hast genug Kriterien benotet.")
-      : (lang === "en" ? "Criteria marked as too rarely tested do not count." : lang === "nl" ? "Criteria die als te zelden getest zijn gemarkeerd, tellen niet mee." : "Als zu selten getestet markierte Kriterien zählen nicht.");
+      : (lang === "en" ? "Criteria marked as too rarely tested do not count." : lang === "nl" ? "Criteria die op \"te weinig getest\" staan, tellen niet mee." : "Als zu selten getestet markierte Kriterien zählen nicht.");
     if (ok && minHintShown) {
       minHintShown = false;
       clearCritHint();
@@ -735,7 +735,7 @@ export function mountForm(root) {
       showError(lang === "en"
         ? "Please fill in country, region, primary road type and the Yes/No question."
         : lang === "nl"
-          ? "Vul land, regio, het wegtype waarop je vooral rijdt en de ja/nee-vraag in."
+          ? "Kies je land en regio, geef aan waar je meestal rijdt en beantwoord de ja-of-neevraag."
           : "Bitte Land, Region, überwiegend gefahrene Straßen und die Ja/Nein-Frage ausfüllen.");
       if (open[0]) scrollToField(open[0]);
       return;

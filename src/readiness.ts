@@ -50,7 +50,7 @@ export function getReadinessVerdict(
       detail: pick(lang, {
         de: `n = ${total}, mehr Stimmen für ein Urteil nötig.`,
         en: `n = ${total}, more votes needed for a verdict.`,
-        nl: `n = ${total}, meer stemmen nodig voor een oordeel.`,
+        nl: `n = ${total}, er zijn meer stemmen nodig voor een uitspraak.`,
       }),
       percentText: pick(lang, NA),
       barWidth: 0,
@@ -61,7 +61,7 @@ export function getReadinessVerdict(
   const detail = pick(lang, {
     de: `${ja} von ${total} ${total === 1 ? "Stimme sagt" : "Stimmen sagen"} Ja`,
     en: `${ja} of ${total} ${total === 1 ? "voter says" : "voters say"} Yes`,
-    nl: `${ja} van ${total} ${total === 1 ? "stem zegt" : "stemmen zeggen"} Ja`,
+    nl: `${ja} van de ${total} ${total === 1 ? "bestuurder zegt" : "bestuurders zeggen"} ja`,
   });
 
   if (pct < 25) {
@@ -85,7 +85,7 @@ export function getReadinessVerdict(
   if (pct < 75) {
     return {
       tone: "mid",
-      label: pick(lang, { de: "Geteiltes Bild", en: "Mixed verdict", nl: "Verdeeld beeld" }),
+      label: pick(lang, { de: "Geteiltes Bild", en: "Mixed verdict", nl: "Verdeelde meningen" }),
       detail,
       percentText,
       barWidth: pct,
@@ -108,7 +108,7 @@ export async function mountReadiness(root: HTMLElement | null) {
   const subText = pick(lang, {
     de: "Anteil der Fahrer, die TAD für bereit zum Fahren ohne Aufsicht halten",
     en: "Share of drivers who think TAD is ready to drive without supervision",
-    nl: "Aandeel bestuurders dat vindt dat TAD klaar is om zonder toezicht te rijden",
+    nl: "Percentage bestuurders dat vindt dat TAD al zonder toezicht kan rijden",
   });
   const linkText = pick(lang, { de: "Alle Bewertungen ansehen", en: "View full ratings", nl: "Bekijk alle beoordelingen" });
 
@@ -116,7 +116,7 @@ export async function mountReadiness(root: HTMLElement | null) {
     '<div class="card readiness-card" aria-live="polite">' +
     '<p class="readiness-kicker">' + esc(titleText) + "</p>" +
     '<p class="readiness-pct is-loading">...</p>' +
-    '<p class="readiness-meta">' + pick(lang, { de: "Aktuelles Community-Urteil wird geladen...", en: "Loading live community verdict...", nl: "Actueel oordeel van de community wordt geladen..." }) + "</p>" +
+    '<p class="readiness-meta">' + pick(lang, { de: "Aktuelles Community-Urteil wird geladen...", en: "Loading live community verdict...", nl: "Het laatste oordeel van de community wordt geladen..." }) + "</p>" +
     "</div>";
 
   try {
@@ -166,7 +166,7 @@ export async function mountReadiness(root: HTMLElement | null) {
       '<div class="card readiness-card tone-empty">' +
       '<p class="readiness-kicker">' + esc(titleText) + "</p>" +
       '<p class="readiness-pct">' + pick(lang, NA) + "</p>" +
-      '<p class="readiness-meta">' + pick(lang, { de: "Aktuelles Urteil ist gerade nicht verfügbar.", en: "Live verdict is currently unavailable.", nl: "Het actuele oordeel is momenteel niet beschikbaar." }) + "</p>" +
+      '<p class="readiness-meta">' + pick(lang, { de: "Aktuelles Urteil ist gerade nicht verfügbar.", en: "Live verdict is currently unavailable.", nl: "Het laatste oordeel is op dit moment niet beschikbaar." }) + "</p>" +
       '<a class="readiness-link" href="' + ratingsHref + '">' + esc(linkText) + " →</a>" +
       "</div>";
   }

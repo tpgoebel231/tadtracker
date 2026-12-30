@@ -19,12 +19,12 @@ const expected = {
   network: {
     de: "Deine Bewertung wurde nicht gespeichert, weil über diese Internetverbindung gerade viele Bewertungen eingegangen sind. Viele Menschen teilen sich unterwegs eine Verbindung. Bitte versuch es später noch einmal oder wechsle von mobilen Daten zu WLAN.",
     en: "Your rating was not saved because many ratings were recently sent over this internet connection. Many people share the same connection when using mobile networks. Please try again later or switch from mobile data to Wi-Fi.",
-    nl: "Je beoordeling is niet opgeslagen, omdat er via deze internetverbinding net veel beoordelingen zijn binnengekomen. Onderweg delen veel mensen dezelfde verbinding. Probeer het later opnieuw of schakel over van mobiele data naar wifi.",
+    nl: "Je beoordeling is niet opgeslagen, omdat we via deze internetverbinding net veel beoordelingen hebben ontvangen. Op mobiele netwerken delen veel mensen dezelfde verbinding. Probeer het later opnieuw of schakel over van mobiele data naar wifi.",
   },
   device: {
     de: "Du hast in kurzer Zeit sehr oft gespeichert. Bitte warte ein paar Minuten und versuch es dann noch einmal.",
     en: "You saved very often in a short time. Please wait a few minutes and then try again.",
-    nl: "Je hebt in korte tijd heel vaak opgeslagen. Wacht een paar minuten en probeer het dan opnieuw.",
+    nl: "Je hebt te vaak kort achter elkaar opgeslagen. Wacht een paar minuten en probeer het dan opnieuw.",
   },
 };
 
