@@ -5,7 +5,7 @@ import {
 } from "./min-scored";
 import {
   DEFAULT_VERSIONS, TAD_COMMENT_MAX, TAD_CRITERIA, TAD_GROUPS, TAD_ROADS,
-  TAD_UNSUPERVISED_LABEL, apiOrigin, emptyRatings, esc, getOrCreateDeviceId, versionLabel,
+  apiOrigin, emptyRatings, esc, getOrCreateDeviceId, versionLabel,
 } from "./data";
 import {
   applyConfigCatalog, countryById, regionLabelFor, sortedCountries,
@@ -69,6 +69,19 @@ export function mountForm(root) {
   const t = UI[lang];
   const rt = RECOVERY_TEXT[lang];
   const generalTitle = lang === "en" ? "General comment on this version" : "Allgemeiner Kommentar zu dieser Version";
+  const fx = lang === "en"
+    ? {
+        where: "Location", criteria: "Criteria", submit: "Submit", navAria: "Form sections",
+        addComment: "Add comment", editComment: "Edit comment",
+        partial: (n: number) => "You don't have to fill in everything at once: once " + n + " criteria are rated you can submit, and continue later with your recovery code.",
+        unsup: "READY FOR UNSUPERVISED?",
+      }
+    : {
+        where: "Ort", criteria: "Kriterien", submit: "Absenden", navAria: "Abschnitte des Formulars",
+        addComment: "Kommentar hinzufügen", editComment: "Kommentar bearbeiten",
+        partial: (n: number) => "Du musst nicht alles auf einmal ausfüllen: Ab " + n + " bewerteten Kriterien kannst du absenden und später mit deinem Wiederherstellungscode weitermachen.",
+        unsup: "Bereit für Unsupervised?",
+      };
   const generalNote = lang === "en"
     ? "Optional overall impression of this TAD version (plain text, max " + TAD_COMMENT_MAX + " characters)."
     : "Optionaler Gesamteindruck zu dieser TAD-Version (Klartext, höchstens " + TAD_COMMENT_MAX + " Zeichen).";
@@ -91,13 +104,20 @@ export function mountForm(root) {
 
   root.innerHTML =
     '<div class="stack">' +
-    '<section class="card"><h2>' + esc(t.chooseVersion) + "</h2>" +
+    '<p class="scale-note partial-note" id="partial-note">' + esc(fx.partial(state.minScored)) + "</p>" +
+    '<nav class="section-nav form-nav" aria-label="' + esc(fx.navAria) + '"><ul>' +
+    '<li><a href="#form-version">' + esc(t.chooseVersion) + "</a></li>" +
+    '<li><a href="#form-location">' + esc(fx.where) + "</a></li>" +
+    '<li><a href="#form-criteria">' + esc(fx.criteria) + "</a></li>" +
+    '<li><a href="#form-submit-area">' + esc(fx.submit) + "</a></li>" +
+    "</ul></nav>" +
+    '<section class="card" id="form-version"><h2>' + esc(t.chooseVersion) + "</h2>" +
     '<label class="fld" for="tad-version">' + esc(t.tadVersion) + "</label>" +
     '<select id="tad-version" aria-describedby="tad-version-hint"></select>' +
     '<p class="scale-note" id="tad-version-hint" aria-live="polite"></p>' +
     '<details class="version-history" id="tad-version-history" hidden><summary>' + esc(lang === "en" ? "When was each version in use?" : "Wann war welche Version im Einsatz?") + '</summary><ul id="tad-version-history-list"></ul></details></section>' +
     '<section class="stored-code" id="stored-code" role="region" aria-labelledby="stored-code-label" hidden></section>' +
-    '<section class="card recover" id="tad-recover"><h2 id="recover-title">' + esc(rt.title) + "</h2>" +
+    '<details class="card recover" id="tad-recover"><summary class="recover-summary"><h2 id="recover-title">' + esc(rt.title) + "</h2></summary>" +
     '<p class="scale-note">' + esc(rt.note) + "</p>" +
     '<p class="scale-note" id="recover-version"></p>' +
     '<form class="recover-form" id="recover-form" novalidate>' +
@@ -108,8 +128,8 @@ export function mountForm(root) {
     "</div></form>" +
     '<p class="msg-ok" id="recover-status" role="status" hidden></p>' +
     '<p class="msg-err" id="recover-error" role="alert" hidden></p>' +
-    "</section>" +
-    '<section class="card"><h2>' + esc(t.whereDrive) + "</h2>" +
+    "</details>" +
+    '<section class="card" id="form-location"><h2>' + esc(t.whereDrive) + "</h2>" +
     '<label class="fld" for="tad-country">' + esc(t.country) + "</label>" +
     '<select id="tad-country"><option value="">' + esc(t.pleaseChoose) + "</option>" +
     "</select>" +
@@ -118,7 +138,7 @@ export function mountForm(root) {
     '<fieldset id="tad-road" tabindex="-1"><legend class="fld">' + esc(t.mostlyDrive) + '</legend><div class="seg-btns">' +
     TAD_ROADS.map((r) => '<button type="button" class="chip" data-road="' + r.id + '" aria-pressed="false">' + esc(ROAD_LABELS[lang][r.id] || r.label) + "</button>").join("") +
     "</div></fieldset></section>" +
-    '<section class="stack" style="margin-top:0">' +
+    '<section class="stack" style="margin-top:0" id="form-criteria">' +
     "<div><h2>" + esc(t.rateCriteria) + "</h2>" +
     '<p class="scale-note">' + esc(t.scaleNote1) + "</p>" +
     '<p class="scale-note">' + esc(t.scaleNote2) + "</p></div>" +
@@ -134,18 +154,19 @@ export function mountForm(root) {
           ).join("") +
           "</div>" +
           '<div><button type="button" class="rare" data-rare aria-pressed="true">' + esc(t.rareBtn) + "</button></div>" +
+          '<details class="comment-toggle" data-comment-toggle="' + item.id + '"><summary>' + esc(fx.addComment) + "</summary>" +
           '<label class="clabel" for="comment-' + item.id + '">' + esc(t.commentLabel(TAD_COMMENT_MAX)) + "</label>" +
-          '<textarea id="comment-' + item.id + '" maxlength="' + TAD_COMMENT_MAX + '"></textarea></li>'
+          '<textarea id="comment-' + item.id + '" maxlength="' + TAD_COMMENT_MAX + '"></textarea></details></li>'
         );
       }).join("") +
       "</ul></div>",
     ).join("") +
-    '<div class="card unsup" id="tad-unsupervised" tabindex="-1"><h3 id="unsup-title">' + TAD_UNSUPERVISED_LABEL + "</h3>" +
+    '<div class="card unsup" id="tad-unsupervised" tabindex="-1"><h2 id="unsup-title">' + esc(fx.unsup) + "</h2>" +
     '<p class="scale-note">' + esc(t.unsupNote) + "</p>" +
     '<div class="seg-btns" role="group" aria-labelledby="unsup-title">' +
     '<button type="button" class="chip" data-unsup="ja" aria-pressed="false">' + esc(t.yes) + "</button>" +
     '<button type="button" class="chip" data-unsup="nein" aria-pressed="false">' + esc(t.no) + "</button></div></div>" +
-    '<div class="card"><h3>' + esc(generalTitle) + "</h3>" +
+    '<div class="card"><h2>' + esc(generalTitle) + "</h2>" +
     '<label class="clabel" for="tad-general-comment">' + esc(generalNote) + "</label>" +
     '<textarea id="tad-general-comment" maxlength="' + TAD_COMMENT_MAX + '"></textarea></div>' +
     '<p class="msg-ok" id="form-status" role="status" hidden></p>' +
@@ -153,7 +174,7 @@ export function mountForm(root) {
     '<div class="scored-counter" id="scored-counter" data-state="pending"><span id="scored-counter-text"></span><span class="scored-counter-note" id="scored-counter-note"></span></div>' +
     '<p class="msg-err form-error-box" id="form-error" role="alert" hidden></p>' +
     '<p class="scale-note" id="submit-version" style="margin-bottom:8px"></p>' +
-    '<div><button type="button" class="btn p" id="form-submit">' + esc(t.submit) + "</button></div>" +
+    '<div id="form-submit-area"><button type="button" class="btn p" id="form-submit">' + esc(t.submit) + "</button></div>" +
     "</section></div>";
 
   const $ = (sel) => root.querySelector(sel);
@@ -295,6 +316,14 @@ export function mountForm(root) {
     clearMissing("tad-unsupervised");
     root.querySelectorAll("[data-unsup]").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
   }));
+  function syncCommentToggle(id: string) {
+    const d = root.querySelector('[data-comment-toggle="' + id + '"]') as HTMLDetailsElement | null;
+    if (!d) return;
+    const has = Boolean(state.ratings[id].comment.trim());
+    if (has) d.open = true;
+    const sum = d.querySelector("summary");
+    if (sum) sum.textContent = has ? fx.editComment : fx.addComment;
+  }
   root.querySelectorAll("[data-crit]").forEach((li) => {
     const id = li.dataset.crit;
     li.querySelectorAll(".score").forEach((b) => b.addEventListener("click", () => {
@@ -310,6 +339,9 @@ export function mountForm(root) {
     });
     li.querySelector("textarea").addEventListener("input", (e) => {
       state.ratings[id].comment = e.target.value.slice(0, TAD_COMMENT_MAX);
+      const d = root.querySelector('[data-comment-toggle="' + id + '"]');
+      const sum = d?.querySelector("summary");
+      if (sum) sum.textContent = state.ratings[id].comment.trim() ? fx.editComment : fx.addComment;
     });
   });
 
@@ -436,6 +468,7 @@ export function mountForm(root) {
       renderCrit(c.id);
       const ta = document.getElementById("comment-" + c.id);
       if (ta) ta.value = state.ratings[c.id].comment;
+      syncCommentToggle(c.id);
     });
     generalInput.value = state.generalComment;
     clearCritHint();
@@ -446,6 +479,7 @@ export function mountForm(root) {
   function renderStoredCode() {
     const box = $("#stored-code");
     const code = readStoredRecoveryCode(state.versionId);
+    if (code) openRecover();
     if (!code) {
       box.hidden = true;
       box.innerHTML = "";
@@ -551,6 +585,9 @@ export function mountForm(root) {
       syncVersionLock();
     }
   }
+
+  const recoverDetails = $("#tad-recover") as HTMLDetailsElement;
+  function openRecover() { if (recoverDetails) recoverDetails.open = true; }
 
   $("#recover-form").addEventListener("submit", (e) => {
     e.preventDefault();
@@ -690,6 +727,8 @@ export function mountForm(root) {
     .then((config) => {
       state.minScored = minScoredFromConfig(config?.minScoredCriteria, TAD_CRITERIA.length);
       renderScoredCounter();
+      const partial = $("#partial-note");
+      if (partial) partial.textContent = fx.partial(state.minScored);
       if (applyConfigCatalog(config)) {
         renderCountries();
         renderRegions();
@@ -718,6 +757,7 @@ export function mountForm(root) {
   const initialRecoveryCode = (window as Window & { tadRecoveryUrlCode?: string | null }).tadRecoveryUrlCode;
   const urlCode = initialRecoveryCode ?? new URLSearchParams(location.search).get("code");
   if (urlCode !== null && urlCode.trim()) {
+    openRecover();
     $("#recover-code").value = urlCode.trim();
     configReady.catch(() => undefined).then(() => {
       if (linkedVersion && linkedVersion !== state.versionId) {

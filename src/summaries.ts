@@ -57,9 +57,13 @@ export async function mountSummaries(attach: (section: HTMLElement) => void, all
       return criterion ? criterionText(criterion.id, criterion.text, lang) : id;
     };
     for (const item of summaries) {
-      const article = el("article", "card community-summary", "");
+      const article = document.createElement("details");
+      article.className = "card community-summary";
       article.dataset.section = item.section;
-      article.appendChild(el("h3", "", summaryLabel(item.section, config, lang, fallback)));
+      article.open = grid.childElementCount === 0;
+      const heading = el("summary", "community-summary-toggle", "");
+      heading.appendChild(el("h3", "", summaryLabel(item.section, config, lang, fallback)));
+      article.appendChild(heading);
       article.appendChild(el("p", "community-summary-text", item.text));
       article.appendChild(el("p", "community-summary-meta", summaryMeta(item, lang)));
       grid.appendChild(article);

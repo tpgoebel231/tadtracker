@@ -1,6 +1,6 @@
 import {
-  DEFAULT_VERSIONS, TAD_CRITERIA, TAD_GROUPS, TAD_ROADS, TAD_UNSUPERVISED_LABEL,
-  apiOrigin, esc, versionLabel,
+  DEFAULT_VERSIONS, TAD_CRITERIA, TAD_GROUPS, TAD_ROADS,
+  apiOrigin, esc, fmt, versionLabel,
 } from "./data";
 import {
   applyConfigCatalog, countryById, findCountryForRegion, regionDisplayName, regionLabelFor, sortedCountries,
@@ -35,6 +35,22 @@ export function mountResults(root) {
   const generalSubtitle = lang === "en"
     ? "General community comments on this version"
     : "Allgemeine Kommentare der Community zu dieser Version";
+  const en = lang === "en";
+  const txt = {
+    jump: en ? "↓ To the ratings" : "↓ Zu den Bewertungen",
+    ratings: en ? "Ratings" : "Bewertungen",
+    summary: en ? "Summary" : "Zusammenfassung",
+    comments: en ? "Comments" : "Kommentare",
+    navAria: en ? "On this page" : "Auf dieser Seite",
+    filter: en ? "Filters" : "Filter",
+    road: en ? "Road type" : "Straßentyp",
+    unsup: en ? "READY FOR UNSUPERVISED?" : "Bereit für Unsupervised?",
+    scale: (en ? "How to read the scale: " : "So ist die Skala zu lesen: ") + t.scaleNote1.replace(/^[^:]+:\s*/, ""),
+    rate: en ? "Rate now" : "Jetzt bewerten",
+    rateHref: en ? "../rate/" : "../bewerten/",
+    loading: en ? "Loading ratings..." : "Bewertungen werden geladen...",
+  };
+  const dec = (n: number) => en ? Number(n).toFixed(1) : fmt(n);
 
   const state = { versions: DEFAULT_VERSIONS, version: DEFAULT_VERSIONS[0].id, country: "", region: "", road: "" };
 
@@ -67,15 +83,33 @@ export function mountResults(root) {
   }
 
   root.innerHTML =
-    '<div class="card filters">' +
-    '<div><label class="fld" for="f-version" style="margin-top:0">' + esc(t.version) + '</label><select id="f-version" aria-describedby="f-version-hint"></select><p class="scale-note version-hint" id="f-version-hint" aria-live="polite"></p></div>' +
+    '<div class="results-top">' +
+    '<a class="btn p jump-btn" href="#bewertungen">' + esc(txt.jump) + "</a>" +
+    '<div class="results-version-pick"><label class="fld" for="f-version">' + esc(t.version) + '</label><select id="f-version" aria-describedby="f-version-hint"></select><p class="scale-note version-hint" id="f-version-hint" aria-live="polite"></p></div>' +
+    '<p class="results-top-meta"><span id="top-count"></span><span id="top-readiness" class="top-readiness"></span></p>' +
+    "</div>" +
+    '<nav class="section-nav" aria-label="' + esc(txt.navAria) + '"><ul>' +
+    '<li><a href="#bewertungen">' + esc(txt.ratings) + "</a></li>" +
+    '<li><a href="#zusammenfassung">' + esc(txt.summary) + "</a></li>" +
+    '<li><a href="#kommentare">' + esc(txt.comments) + "</a></li>" +
+    "</ul></nav>" +
+    '<section class="ratings-section" id="bewertungen" aria-labelledby="ratings-heading">' +
+    '<h2 class="section-heading" id="ratings-heading">' + esc(txt.ratings) + "</h2>" +
+    '<p class="scale-note scale-legend" id="scale-legend">' + esc(txt.scale) + "</p>" +
+    '<details class="card filter-panel" id="filter-panel">' +
+    '<summary class="filter-summary"><span>' + esc(txt.filter) + '</span> <span class="filter-count" id="filter-count" hidden></span></summary>' +
+    '<div class="filters">' +
     '<div><label class="fld" for="f-country">' + esc(t.country) + '</label><select id="f-country"><option value="">' + esc(t.all) + "</option></select></div>" +
     '<div><label class="fld" for="f-region" id="f-region-label">' + esc(regionLabelFor("", lang)) + '</label><select id="f-region"></select></div>' +
-    '<div><label class="fld" for="f-road">' + esc(t.mostlyDrive) + '</label><select id="f-road"><option value="">' + esc(t.all) + "</option>" +
+    '<div><label class="fld" for="f-road">' + esc(txt.road) + '</label><select id="f-road"><option value="">' + esc(t.all) + "</option>" +
     TAD_ROADS.map((r) => '<option value="' + r.id + '">' + esc(ROAD_LABELS[lang][r.id] || r.label) + "</option>").join("") + "</select></div>" +
-    "</div>" +
+    "</div></details>" +
     '<p class="msg-err" id="results-error" role="alert" hidden style="margin-top:16px"></p>' +
-    '<div id="results-body" class="stack" aria-live="polite"></div>';
+    '<div id="results-body" class="stack" aria-live="polite"></div>' +
+    "</section>" +
+    '<section class="summary-slot" id="zusammenfassung" aria-label="' + esc(txt.summary) + '"></section>' +
+    '<section class="comments-slot" id="kommentare" aria-label="' + esc(txt.comments) + '"></section>' +
+    '<div class="page-cta"><a class="btn p" href="' + txt.rateHref + '">' + esc(txt.rate) + "</a></div>";
 
   const $ = (s) => root.querySelector(s);
   const vSel = $("#f-version"), cSel = $("#f-country"), rSel = $("#f-region"), roadSel = $("#f-road");
@@ -139,10 +173,7 @@ export function mountResults(root) {
     const summarySection = summarySections.get(summaryVersion);
     document.getElementById("community-summaries")?.remove();
     if (!summarySection) return;
-    const body = $("#results-body");
-    const firstGroup = body.querySelector(":scope > .group");
-    if (firstGroup) body.insertBefore(summarySection, firstGroup);
-    else body.appendChild(summarySection);
+    $("#zusammenfassung").appendChild(summarySection);
   }
   async function load() {
     const mine = ++token;
@@ -160,6 +191,9 @@ export function mountResults(root) {
     } catch (e) {
       if (mine !== token) return;
       $("#results-body").innerHTML = "";
+      $("#kommentare").innerHTML = "";
+      $("#top-count").textContent = "";
+      $("#top-readiness").textContent = "";
       placeSummaries();
       err.textContent = e instanceof TypeError ? t.loadError : (e.message || t.unavailable);
       err.hidden = false;
@@ -169,15 +203,16 @@ export function mountResults(root) {
   function render(results) {
     const u = results.unsupervised || { ja: 0, nein: 0, total: 0, jaPercent: null, hidden: false };
     const verdict = getReadinessVerdict(u.jaPercent, Number(u.ja || 0), Number(u.total || 0), Boolean(u.hidden), lang);
-    let html = '<p class="count" id="results-version">' + esc(String(versionLabel(selectedVersion(), state.country))) + " · " + esc(t.votesCount(results.voteCount)) + "</p>";
-    html += '<div class="card"><h2 style="font-size:21px">' + TAD_UNSUPERVISED_LABEL + "</h2>" +
-      (u.hidden
-        ? '<p class="stat">' + esc(t.tooFewVotes(u.total)) + "</p>"
-        : '<div class="unsup-inline"><span class="readiness-badge tone-' + verdict.tone + '">' + esc(verdict.label) + '</span><p class="stat">' + esc(t.unsupLine(u.jaPercent, u.ja, u.total)) + "</p></div>") +
-      "</div>";
-    html += '<div class="card"><h2 style="font-size:21px">' + esc(generalLabel) + "</h2>" +
+    let html = "";
+    $("#top-count").textContent = String(versionLabel(selectedVersion(), state.country)) + " · " + t.votesCount(results.voteCount);
+    const readinessText = u.hidden
+      ? t.tooFewVotes(u.total)
+      : verdict.label + " · " + t.unsupLine(u.jaPercent, u.ja, u.total);
+    $("#top-readiness").innerHTML = '<span class="readiness-badge tone-' + verdict.tone + '">' + esc(txt.unsup) + "</span> " + esc(readinessText);
+    let commentsHtml = '<div class="card"><h2 style="font-size:21px">' + esc(generalLabel) + "</h2>" +
       '<p class="scale-note">' + esc(generalSubtitle) + "</p>" +
       '<button type="button" class="linkbtn" data-comments="' + GENERAL_CRITERION_ID + '">' + esc(generalLabel) + "</button></div>";
+    $("#kommentare").innerHTML = commentsHtml;
     for (const group of TAD_GROUPS) {
       html += '<div class="group"><h3>' + esc(groupLabel(group, lang)) + '</h3><ul class="crit-list">' +
         TAD_CRITERIA.filter((c) => c.group === group).map((item) => {
@@ -192,7 +227,7 @@ export function mountResults(root) {
             const cls = barClass(stat.average);
             body = '<div class="bar" aria-hidden="true"><div class="sd ' + cls + '" style="left:' + left * 10 + "%;width:" + Math.max(2, (right - left) * 10) + '%"></div>' +
               '<div class="dot ' + cls + '" style="left:' + stat.average * 10 + '%"></div></div>' +
-              '<p class="stat"><b>' + stat.average.toFixed(1) + "</b> / 10 · SD " + sd.toFixed(1) + " · n = " + stat.count + "</p>";
+              '<p class="stat"><b>' + dec(stat.average) + "</b> / 10 · SD " + dec(sd) + " · n = " + stat.count + "</p>";
           }
           return '<li class="crit"><p class="crit-text">' + esc(criterionText(item.id, item.text, lang)) + "</p>" + body +
             '<button type="button" class="linkbtn" data-comments="' + item.id + '">' + esc(t.comments) + "</button></li>";
@@ -201,7 +236,8 @@ export function mountResults(root) {
     $("#results-body").innerHTML = html;
     placeSummaries();
     const mine = token;
-    fillCommentCounts($("#results-body"), { ...state }, () => mine === token);
+    fillCommentCounts(root, { ...state }, () => mine === token);
+    updateFilterCount();
   }
 
   vSel.addEventListener("change", () => {
@@ -233,6 +269,19 @@ export function mountResults(root) {
     document.querySelectorAll<HTMLDialogElement>("dialog.cmt").forEach((d) => { d.close(); d.remove(); });
     $("#results-body").innerHTML = '<p class="count">' + (lang === "en" ? "Loading ratings..." : "Bewertungen werden geladen...") + "</p>";
     if (configLoaded) load();
+  }
+
+  const filterPanel = $("#filter-panel") as HTMLDetailsElement;
+  const desktopFilters = window.matchMedia("(min-width: 700px)");
+  const syncFilterPanel = () => { if (desktopFilters.matches) filterPanel.open = true; };
+  filterPanel.open = desktopFilters.matches;
+  desktopFilters.addEventListener("change", syncFilterPanel);
+  filterPanel.addEventListener("toggle", () => { if (desktopFilters.matches && !filterPanel.open) filterPanel.open = true; });
+  function updateFilterCount() {
+    const n = [state.country, state.region, state.road].filter(Boolean).length;
+    const badge = $("#filter-count");
+    badge.textContent = String(n);
+    badge.hidden = n === 0;
   }
 
   root.addEventListener("click", (e) => {

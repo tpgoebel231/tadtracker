@@ -53,9 +53,23 @@ export function mountLayout(page: PageId) {
   });
 
   const footer = document.getElementById("site-footer")!;
+  const ft = lang === "en"
+    ? { about: "About", contact: "Contact", discord: "Discord", top: "Back to top" }
+    : { about: "Über", contact: "Kontakt", discord: "Discord", top: "Nach oben" };
   footer.innerHTML =
     '<div class="wrap"><span>' + t.footerPrefix + '<a href="https://techtalktobi.com/">Tobias Goebel</a></span>' +
-    '<span class="foot-links"><a href="' + toRoot(PAGE_PATHS[lang].privacy) + '">' + t.privacy + '</a><a href="#consent-banner" data-consent-open>' + t.cookieSettings + "</a></span></div>";
+    '<span class="foot-links">' +
+    '<a href="' + toRoot(PAGE_PATHS[lang].ueber) + '">' + ft.about + "</a>" +
+    '<a href="mailto:tobias+TAD@mail.grokbot.com">' + ft.contact + "</a>" +
+    '<a href="https://discord.gg/BXxCesG2d" target="_blank" rel="noopener noreferrer">' + ft.discord + "</a>" +
+    '<a href="' + toRoot(PAGE_PATHS[lang].privacy) + '">' + t.privacy + '</a><a href="#consent-banner" data-consent-open>' + t.cookieSettings + "</a>" +
+    '<a href="#inhalt" class="back-to-top" data-back-to-top>' + ft.top + " ↑</a>" +
+    "</span></div>";
+  footer.querySelector("[data-back-to-top]")?.addEventListener("click", (e) => {
+    e.preventDefault();
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    window.scrollTo({ top: 0, behavior: reduce ? "auto" : "smooth" });
+  });
 
   document.querySelectorAll<HTMLAnchorElement>("[data-root]").forEach((a) => {
     const target = a.getAttribute("data-root") || "";
