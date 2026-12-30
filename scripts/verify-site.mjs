@@ -116,3 +116,20 @@ for (const f of ["", ...readdirSync(assetsDir).map((n) => "assets/" + n)]) {
   assert.deepEqual(formal, [], "datenschutz: formal address remains");
   assert.ok(html.includes("<h2>Deine Rechte</h2>"), "datenschutz: missing informal rights heading");
 }
+
+// About pages: the introduction is a single paragraph in each language.
+for (const [rel, heading, text] of [
+  [
+    "ueber/index.html",
+    "Was ist der TAD Tracker?",
+    "Im TAD Tracker bewerten Fahrerinnen und Fahrer von Tesla Assisted Driving (TAD), wie gut dieses überwachte Fahrerassistenzsystem der Stufe 2 bereits typische Fahr- und Verkehrssituationen meistert. Für jede neue Softwareversion wird neu bewertet. So zeigt der TAD Tracker laufend, wie sich die Bewertungen von Version zu Version entwickeln, und ist keine einmalige Momentaufnahme. Die Bewertungen sind subjektive Einschätzungen der Community."
+  ],
+  [
+    "en/about/index.html",
+    "What is TAD Tracker?",
+    "On TAD Tracker, Tesla Assisted Driving (TAD) drivers rate how well this supervised Level 2 driver-assistance system already handles typical driving and traffic situations. Every new software version is rated afresh, so TAD Tracker continuously shows how ratings evolve from version to version rather than being a one-off snapshot. All ratings are subjective assessments by the community."
+  ]
+]) {
+  const html = readFileSync(join(dist, rel), "utf8");
+  assert.ok(html.includes("<h2>" + heading + "</h2>\n<p>" + text + "</p>\n</section>"), rel + ": unexpected About introduction");
+}
