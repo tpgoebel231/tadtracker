@@ -1,8 +1,23 @@
 import { defineConfig } from "vite";
 import { resolve } from "node:path";
 
+const THEME_HEAD = "\n<script id=\"tad-theme-init\">(function(){var t='light';try{if(localStorage.getItem('tad.theme')==='dark')t='dark';}catch(e){}document.documentElement.setAttribute('data-theme',t);if(t==='dark')document.querySelector('meta[name=\"color-scheme\"]').setAttribute('content','dark');})();</script><style>html[data-theme=\"dark\"]{color-scheme:dark;background:#151A28}</style>\n";
+
 export default defineConfig({
   base: "./",
+  plugins: [
+    {
+      name: "theme-before-paint",
+      transformIndexHtml: {
+        order: "pre",
+        handler(html: string) {
+          const meta = '<meta name="color-scheme" content="light">';
+          if (!html.includes(meta) || !html.includes('id="site-header"')) return html;
+          return html.replace(meta, () => meta + THEME_HEAD);
+        },
+      },
+    },
+  ],
   build: {
     rollupOptions: {
       input: {
