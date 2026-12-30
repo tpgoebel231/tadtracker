@@ -16,6 +16,9 @@
   var target = prefix;
   if (rest[0] === "en") {
     target = rest.length > 1 && enRoutes.indexOf(rest[1]) >= 0 ? prefix + "en/" + rest[1] + "/" : prefix + "en/";
+  } else if (rest[0] === "nl") {
+    var nlRoutes = ["beoordelen", "beoordelingen", "rollout", "over", "privacy"];
+    target = rest.length > 1 && nlRoutes.indexOf(rest[1]) >= 0 ? prefix + "nl/" + rest[1] + "/" : prefix + "nl/";
   } else if (rest.length && routes.indexOf(rest[0]) >= 0) {
     target = prefix + rest[0] + "/";
   }
