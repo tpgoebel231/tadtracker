@@ -84,9 +84,9 @@ export function mountResults(root) {
 
   root.innerHTML =
     '<div class="results-top">' +
-    '<a class="btn p jump-btn" href="#bewertungen">' + esc(txt.jump) + "</a>" +
     '<div class="results-version-pick"><label class="fld" for="f-version">' + esc(t.version) + '</label><select id="f-version" aria-describedby="f-version-hint"></select><p class="scale-note version-hint" id="f-version-hint" aria-live="polite"></p></div>' +
     '<p class="results-top-meta"><span id="top-count"></span><span id="top-readiness" class="top-readiness"></span></p>' +
+    '<a class="btn p jump-btn" href="#bewertungen">' + esc(txt.jump) + "</a>" +
     "</div>" +
     '<nav class="section-nav" aria-label="' + esc(txt.navAria) + '"><ul>' +
     '<li><a href="#bewertungen">' + esc(txt.ratings) + "</a></li>" +

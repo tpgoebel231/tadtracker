@@ -92,7 +92,7 @@ export async function mountReadiness(root: HTMLElement | null) {
   if (!root) return;
   const lang = getLang();
   const ratingsHref = lang === "en" ? "./ratings/" : "./bewertungen/";
-  const titleText = "Unsupervised Readiness";
+  const titleText = lang === "en" ? "Unsupervised Readiness" : "Bereit für Unsupervised?";
   const subText = lang === "en"
     ? "Share of drivers who think TAD is ready to drive without supervision"
     : "Anteil der Fahrer, die TAD für bereit zum Fahren ohne Aufsicht halten";
