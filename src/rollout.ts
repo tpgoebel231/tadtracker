@@ -40,6 +40,31 @@ if (root) {
         l2Body:
           "Tesla Assisted Driving (TAD) is an SAE Level 2 driver-assistance system. The driver remains legally responsible at all times, must continuously monitor traffic, and must be ready to take over immediately. It is not an autonomous vehicle or robotaxi.",
       }
+    : lang === "nl"
+    ? {
+        statTotal: "Europese landen met goedkeuring",
+        statEu: "EU-lidstaten (+ Zwitserland)",
+        statAsOf: "Gegevens per",
+        mapTitle: "Goedkeuringen voor Tesla Assisted Driving (TAD) in Europa",
+        mapHint: "Beweeg over een land of tik het aan voor details.",
+        legendApproved: "TAD goedgekeurd",
+        legendOther: "Nog niet goedgekeurd",
+        defaultInfo: "14 Europese landen hebben TAD nationaal goedgekeurd. Kies een land op de kaart voor details.",
+        notApproved: "Nog geen nationale TAD-goedkeuring",
+        approvedOn: "Goedgekeurd op",
+        tableHeading: "Goedgekeurde landen en data",
+        colCountry: "Land",
+        colDate: "Datum van goedkeuring",
+        colAuthority: "Instantie / grondslag",
+        colSource: "Bron",
+        euTitle: "Stand van de EU-brede typegoedkeuring",
+        euBody:
+          "Op " + EU_TCMV_SOURCE.dateNl +
+          " hebben de EU-lidstaten in het Technisch Comité motorvoertuigen (TCMV) gestemd voor een EU-brede typegoedkeuring van Tesla Assisted Driving (TAD). De formele goedkeuring door de Europese Commissie, de publicatie in het Publicatieblad van de EU en de daaropvolgende aanpassing door de RDW moeten nog volgen. Tot die tijd gelden de nationale goedkeuringen van de hierboven genoemde landen.",
+        l2Title: "Rijhulpsysteem (Level 2), geen robotaxi",
+        l2Body:
+          "Tesla Assisted Driving (TAD) is een rijhulpsysteem volgens SAE Level 2. De bestuurder blijft altijd juridisch verantwoordelijk, moet het verkeer voortdurend in de gaten houden en moet direct kunnen ingrijpen. Het is geen zelfrijdend voertuig of robotaxi.",
+      }
     : {
         statTotal: "Europäische Länder mit Genehmigung",
         statEu: "EU-Mitgliedstaaten (+ Schweiz)",

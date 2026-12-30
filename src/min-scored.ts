@@ -18,15 +18,15 @@ export function firstUnscored(ids: string[], ratings: Record<string, { score?: u
 }
 
 export function scoredCounterText(scored: number, total: number, min: number, lang: string): string {
-  return lang === "en"
-    ? scored + " of " + total + " criteria rated (at least " + min + ")"
-    : scored + " von " + total + " Kriterien benotet (mindestens " + min + ")";
+  if (lang === "en") return scored + " of " + total + " criteria rated (at least " + min + ")";
+  if (lang === "nl") return scored + " van " + total + " criteria beoordeeld (minstens " + min + ")";
+  return scored + " von " + total + " Kriterien benotet (mindestens " + min + ")";
 }
 
 export function minScoredMessage(total: number, min: number, lang: string): string {
-  return lang === "en"
-    ? "Please rate at least " + min + " of the " + total + " criteria."
-    : "Bitte mindestens " + min + " der " + total + " Kriterien benoten.";
+  if (lang === "en") return "Please rate at least " + min + " of the " + total + " criteria.";
+  if (lang === "nl") return "Beoordeel minstens " + min + " van de " + total + " criteria.";
+  return "Bitte mindestens " + min + " der " + total + " Kriterien benoten.";
 }
 
 const EN_MESSAGES: Record<string, string> = {
@@ -59,6 +59,59 @@ const EN_MESSAGES: Record<string, string> = {
   "Etwas ist schiefgelaufen.": "Something went wrong.",
 };
 
+const NL_MESSAGES: Record<string, string> = {
+  "Bitte nicht bei jedem Kriterium dieselbe Note vergeben. Die Stimme wurde nicht gespeichert.":
+    "Geef niet bij elk criterium hetzelfde cijfer. Je beoordeling is niet opgeslagen.",
+  "Diese Bewertung weicht in mehreren Kriterien stark vom bisherigen Mittelwert ab und wurde nicht gespeichert. Bitte prüfe deine Noten.":
+    "Deze beoordeling wijkt bij meerdere criteria sterk af van het huidige gemiddelde en is niet opgeslagen. Controleer je cijfers.",
+  "Kommentar muss Text sein.":
+    "Een opmerking moet tekst zijn.",
+  "Ungültige Anfrage.":
+    "Ongeldige aanvraag.",
+  "Wiederherstellungscode ist ungültig.":
+    "De herstelcode is ongeldig.",
+  "Gerätekennung fehlt oder ist ungültig.":
+    "De apparaat-ID ontbreekt of is ongeldig.",
+  "Unbekannte Version.":
+    "Onbekende versie.",
+  "Bitte ein Land wählen.":
+    "Kies een land.",
+  "Bitte eine Region wählen.":
+    "Kies een regio.",
+  "Bitte Stadt, Land oder Autobahn wählen.":
+    "Kies stad, buitenweg of snelweg.",
+  "Bitte die Frage READY FOR UNSUPERVISED? mit Ja oder Nein beantworten.":
+    "Beantwoord de vraag Klaar voor Unsupervised? met Ja of Nee.",
+  "Bewertungen fehlen.":
+    "Beoordelingen ontbreken.",
+  "Bitte jedes Kriterium bewerten oder als zu selten getestet markieren.":
+    "Beoordeel elk criterium of markeer het als te zelden getest.",
+  "Bewertungen müssen ganze Zahlen von 0 bis 10 sein, oder zu selten getestet.":
+    "Beoordelingen moeten hele getallen van 0 tot 10 zijn, of te zelden getest.",
+  "Unbekanntes Kriterium.":
+    "Onbekend criterium.",
+  "Diese Herkunft darf die Bewertung nicht aufrufen.":
+    "Deze website mag geen beoordelingen versturen.",
+  "Zu viele Anfragen. Bitte kurz warten.":
+    "Te veel aanvragen. Wacht even.",
+  "Zu viele Versuche. Bitte kurz warten.":
+    "Te veel pogingen. Wacht even.",
+  "Zu viele Stimmen von diesem Netz. Bitte kurz warten.":
+    "Te veel beoordelingen vanaf dit netwerk. Wacht even.",
+  "Code unbekannt.":
+    "Code niet gevonden.",
+  "Die Bewertung ist auf diesem Server noch nicht eingerichtet.":
+    "Beoordelingen zijn op deze server nog niet ingesteld.",
+  "Die Anfrage ist zu groß.":
+    "De aanvraag is te groot.",
+  "Bitte JSON senden.":
+    "Ongeldig aanvraagformaat.",
+  "Bitte die Angaben prüfen.":
+    "Controleer je invoer.",
+  "Etwas ist schiefgelaufen.":
+    "Er is iets misgegaan.",
+};
+
 const SAME_EN = EN_MESSAGES["Bitte nicht bei jedem Kriterium dieselbe Note vergeben. Die Stimme wurde nicht gespeichert."];
 const OUTLIER_EN = EN_MESSAGES["Diese Bewertung weicht in mehreren Kriterien stark vom bisherigen Mittelwert ab und wurde nicht gespeichert. Bitte prüfe deine Noten."];
 
@@ -85,7 +138,7 @@ export function voteSaveText(lang: string) {
   return lang === "nl" ? VOTE_SAVE_TEXT.nl : lang === "en" ? VOTE_SAVE_TEXT.en : VOTE_SAVE_TEXT.de;
 }
 
-/** Translate backend vote errors for the English page. Unknown messages are still shown. */
+/** Translate backend vote errors for the English and Dutch pages. Unknown messages are still shown. */
 export function voteErrorText(body: any, lang: string, fallback: string, total: number, min: number): string {
   const message = body && typeof body.message === "string" ? body.message.trim() : "";
   const codes = [body?.code, body?.error, body?.reason].filter((c) => typeof c === "string").map((c: string) => c.toLowerCase());
@@ -93,20 +146,27 @@ export function voteErrorText(body: any, lang: string, fallback: string, total: 
   // Map by backend code; older generic 429 responses keep their existing message below.
   if (codes.includes("vote_rate_limited_device")) return voteSaveText(lang).device;
   if (codes.includes("vote_rate_limited_network")) return voteSaveText(lang).network;
-  if (lang !== "en") return message || fallback;
-  if (message && EN_MESSAGES[message]) return EN_MESSAGES[message];
+  if (lang !== "en" && lang !== "nl") return message || fallback;
+  const nl = lang === "nl";
+  const table = nl ? NL_MESSAGES : EN_MESSAGES;
+  if (message && table[message]) return table[message];
   const comment = message.match(/^Kommentare dürfen höchstens (\d+) Zeichen haben\.$/);
-  if (comment) return "Comments can be at most " + comment[1] + " characters long.";
+  if (comment) return nl ? "Opmerkingen mogen maximaal " + comment[1] + " tekens lang zijn." : "Comments can be at most " + comment[1] + " characters long.";
 
   const isMin = /min_?scored|too_few|minimum|not_enough|insufficient/.test(code) ||
     (/mindestens/i.test(message) && /Kriteri/i.test(message)) ||
     /zu wenige Kriterien/i.test(message);
   if (isMin) {
     const m = typeof body?.minScoredCriteria === "number" ? body.minScoredCriteria : min;
-    return minScoredMessage(total, m, "en") + (/nicht gespeichert/i.test(message) ? " Your rating was not saved." : "");
+    const notSaved = /nicht gespeichert/i.test(message) ? (nl ? " Je beoordeling is niet opgeslagen." : " Your rating was not saved.") : "";
+    return minScoredMessage(total, m, lang) + notSaved;
   }
-  if (/same_?score|identical/.test(code) || (/dieselbe|gleiche|gleichen|identisch/i.test(message) && /Note|Bewertung/i.test(message))) return SAME_EN;
-  if (/outlier/.test(code) || /Ausrei[ßs]er|weicht.*ab/i.test(message)) return OUTLIER_EN;
+  if (/same_?score|identical/.test(code) || (/dieselbe|gleiche|gleichen|identisch/i.test(message) && /Note|Bewertung/i.test(message))) {
+    return table["Bitte nicht bei jedem Kriterium dieselbe Note vergeben. Die Stimme wurde nicht gespeichert."];
+  }
+  if (/outlier/.test(code) || /Ausrei[ßs]er|weicht.*ab/i.test(message)) {
+    return table["Diese Bewertung weicht in mehreren Kriterien stark vom bisherigen Mittelwert ab und wurde nicht gespeichert. Bitte prüfe deine Noten."];
+  }
   if (!message) return fallback;
   return fallback + " (" + message.replace(/[\u2013\u2014]/g, ",") + ")";
 }

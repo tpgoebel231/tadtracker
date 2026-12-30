@@ -36,7 +36,7 @@ function pick(value: unknown, lang: string): string {
 
 /** Label from op=config sections (or groups). Falls back to the built-in group names. */
 export function summaryLabel(section: string, config: any, lang: string, fallback: (id: string) => string): string {
-  if (section === "general") return lang === "en" ? "General comments" : "Allgemeine Kommentare";
+  if (section === "general") return lang === "en" ? "General comments" : lang === "nl" ? "Algemene opmerkingen" : "Allgemeine Kommentare";
   for (const source of [config?.sections, config?.groups]) {
     if (Array.isArray(source)) {
       for (const entry of source) {
@@ -62,6 +62,7 @@ export function summaryLabel(section: string, config: any, lang: string, fallbac
   return plainText(fallback(section) || section);
 }
 
+const NL_MONTHS = ["januari", "februari", "maart", "april", "mei", "juni", "juli", "augustus", "september", "oktober", "november", "december"];
 const EN_MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
 export function summaryDate(value: string, lang: string): string {
@@ -70,6 +71,7 @@ export function summaryDate(value: string, lang: string): string {
   if (Number.isNaN(d.getTime())) return "";
   const day = d.getDate(), month = d.getMonth(), year = d.getFullYear();
   if (lang === "en") return EN_MONTHS[month] + " " + day + ", " + year;
+  if (lang === "nl") return day + " " + NL_MONTHS[month] + " " + year;
   return String(day).padStart(2, "0") + "." + String(month + 1).padStart(2, "0") + "." + year;
 }
 
@@ -79,6 +81,10 @@ export function summaryMeta(item: Summary, lang: string): string {
   if (lang === "en") {
     const base = n < 0 ? "AI summary" : "AI summary of " + n + (n === 1 ? " comment" : " comments");
     return base + (date ? ", updated " + date : "");
+  }
+  if (lang === "nl") {
+    const base = n < 0 ? "AI-samenvatting" : "AI-samenvatting van " + n + (n === 1 ? " opmerking" : " opmerkingen");
+    return base + (date ? ", bijgewerkt op " + date : "");
   }
   const base = n < 0 ? "KI-Zusammenfassung" : "KI-Zusammenfassung aus " + n + (n === 1 ? " Kommentar" : " Kommentaren");
   return base + (date ? ", Stand " + date : "");

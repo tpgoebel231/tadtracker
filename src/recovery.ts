@@ -21,7 +21,7 @@ export function formatRecoveryCode(normalized: string): string {
 
 /** Personal link on the current language's rate page. Older links without a version open the current version. */
 export function recoveryLink(code: string, lang: string, version?: string): string {
-  return "https://tadtracker.org" + (lang === "en" ? "/en/rate/" : "/bewerten/") + "?code=" + encodeURIComponent(code) +
+  return "https://tadtracker.org" + (lang === "en" ? "/en/rate/" : lang === "nl" ? "/nl/beoordelen/" : "/bewerten/") + "?code=" + encodeURIComponent(code) +
     (version ? "&version=" + encodeURIComponent(version) : "");
 }
 

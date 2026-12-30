@@ -52,11 +52,11 @@ export function initialVersion(versions: any[], config: any, requested: string):
 }
 
 /* Date hints only. These entries never add a version that the backend config does not list. */
-const KNOWN_SINCE: Record<string, { de: string; en: string }> = {
-  "tad-14.2.2.5": { de: "Im Einsatz seit April 2026", en: "In use since April 2026" },
-  "tad-14.2.2.6": { de: "Im Einsatz seit Sommer 2026", en: "In use since summer 2026" },
-  "tad-14.2.2.7": { de: "Im Einsatz seit 10. November 2026", en: "In use since November 10, 2026" },
-  "tad-14.3.13": { de: "Im Einsatz seit 4. Dezember 2026", en: "In use since December 4, 2026" },
+const KNOWN_SINCE: Record<string, { de: string; en: string; nl: string }> = {
+  "tad-14.2.2.5": { de: "Im Einsatz seit April 2026", en: "In use since April 2026", nl: "In gebruik sinds april 2026" },
+  "tad-14.2.2.6": { de: "Im Einsatz seit Sommer 2026", en: "In use since summer 2026", nl: "In gebruik sinds zomer 2026" },
+  "tad-14.2.2.7": { de: "Im Einsatz seit 10. November 2026", en: "In use since November 10, 2026", nl: "In gebruik sinds 10 november 2026" },
+  "tad-14.3.13": { de: "Im Einsatz seit 4. Dezember 2026", en: "In use since December 4, 2026", nl: "In gebruik sinds 4 december 2026" },
 };
 
 const HINT_FIELDS = [
@@ -79,13 +79,13 @@ function localize(value: any, lang: string): string {
 function formatHint(raw: string, lang: string): string {
   const text = raw.replace(/[\u2013\u2014]/g, ",").trim();
   if (!text) return "";
-  const prefix = lang === "en" ? "In use since " : "Im Einsatz seit ";
+  const prefix = lang === "en" ? "In use since " : lang === "nl" ? "In gebruik sinds " : "Im Einsatz seit ";
   const date = text.match(/^(\d{4})-(\d{2})(?:-(\d{2}))?(?:T.*)?$/);
   if (date) {
     const year = Number(date[1]), month = Number(date[2]), day = date[3] ? Number(date[3]) : 1;
     const d = new Date(Date.UTC(year, month - 1, day));
     if (d.getUTCFullYear() === year && d.getUTCMonth() === month - 1 && d.getUTCDate() === day) {
-      const formatted = new Intl.DateTimeFormat(lang === "en" ? "en-US" : "de-DE", {
+      const formatted = new Intl.DateTimeFormat(lang === "en" ? "en-US" : lang === "nl" ? "nl-NL" : "de-DE", {
         timeZone: "UTC", year: "numeric", month: "long", ...(date[3] ? { day: "numeric" } : {}),
       }).format(d);
       return prefix + formatted;
@@ -100,6 +100,7 @@ function formatHint(raw: string, lang: string): string {
   }
   if (lang === "de" && /^summer \d{4}$/i.test(text)) return prefix + text.replace(/^summer/i, "Sommer");
   if (lang === "en" && /^summer /i.test(text)) return prefix + "summer " + text.slice(7);
+  if (lang === "nl" && /^summer \d{4}$/i.test(text)) return prefix + text.replace(/^summer/i, "zomer");
   const translated: Record<string, string> = {
     january: "Januar", february: "Februar", march: "März", april: "April", may: "Mai", june: "Juni",
     july: "Juli", august: "August", september: "September", october: "Oktober", november: "November", december: "Dezember",
@@ -108,12 +109,19 @@ function formatHint(raw: string, lang: string): string {
   if (lang === "de" && monthMatch && translated[monthMatch[1].toLowerCase()]) {
     return prefix + translated[monthMatch[1].toLowerCase()] + " " + monthMatch[2];
   }
+  const nlMonths: Record<string, string> = {
+    january: "januari", february: "februari", march: "maart", april: "april", may: "mei", june: "juni",
+    july: "juli", august: "augustus", september: "september", october: "oktober", november: "november", december: "december",
+  };
+  if (lang === "nl" && monthMatch && nlMonths[monthMatch[1].toLowerCase()]) {
+    return prefix + nlMonths[monthMatch[1].toLowerCase()] + " " + monthMatch[2];
+  }
   return prefix + text;
 }
 
 export function versionHint(version: any, lang: string): string {
   if (!version) return "";
-  const l = lang === "en" ? "en" : "de";
+  const l = lang === "en" ? "en" : lang === "nl" ? "nl" : "de";
   // The backend stores representative dates for releases whose exact day is unknown.
   if ((version.id === "tad-14.2.2.5" && version.releasedOn === "2026-04-01") ||
       (version.id === "tad-14.2.2.6" && version.releasedOn === "2026-06-01")) {

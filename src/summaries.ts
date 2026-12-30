@@ -29,10 +29,18 @@ export async function mountSummaries(attach: (section: HTMLElement) => void, all
     const version = initialVersion ? await initialVersion : DEFAULT_VERSIONS[0].id;
     if (requested.has(version)) return;
     requested.add(version);
-    const params = new URLSearchParams({ op: "summaries", version, lang });
-    const response = await fetch(apiOrigin() + "/api/tad?" + params.toString());
-    if (!response.ok) return;
-    const summaries = parseSummaries(await response.json());
+    const load = async (l: string) => {
+      const params = new URLSearchParams({ op: "summaries", lang: l, version });
+      const response = await fetch(apiOrigin() + "/api/tad?" + params.toString());
+      return response.ok ? parseSummaries(await response.json()) : [];
+    };
+    let summaries = await load(lang);
+    let textLang: Lang = lang;
+    // Until the backend serves Dutch summaries, Dutch pages show the English ones.
+    if (!summaries.length && lang === "nl") {
+      summaries = await load("en");
+      textLang = "en";
+    }
     if (!summaries.length) return;
     const config = await configPromise;
 
@@ -41,30 +49,32 @@ export async function mountSummaries(attach: (section: HTMLElement) => void, all
     section.id = "community-summaries";
     section.dataset.version = version;
     section.setAttribute("aria-labelledby", "community-summaries-title");
-    const title = el("h2", "", lang === "en" ? "What the community says" : "Was die Community sagt");
+    const title = el("h2", "", lang === "en" ? "What the community says" : lang === "nl" ? "Wat de community zegt" : "Was die Community sagt");
     title.id = "community-summaries-title";
     section.appendChild(title);
     if (allRegions) {
       section.appendChild(el("p", "community-summaries-note", lang === "en"
         ? "These summaries cover all countries and regions for this version."
-        : "Diese Zusammenfassungen beziehen sich auf alle Länder und Regionen für diese Version."));
+        : lang === "nl"
+          ? "Deze samenvattingen gaan over alle landen en regio's voor deze versie."
+          : "Diese Zusammenfassungen beziehen sich auf alle Länder und Regionen für diese Version."));
     }
     const grid = el("div", "community-summaries-grid", "");
     const fallback = (id: string) => {
-      const group = groupLabel(id, lang);
+      const group = groupLabel(id, textLang);
       if (group !== id) return group;
       const criterion = TAD_CRITERIA.find((c) => c.id === id);
-      return criterion ? criterionText(criterion.id, criterion.text, lang) : id;
+      return criterion ? criterionText(criterion.id, criterion.text, textLang) : id;
     };
     for (const item of summaries) {
       const article = document.createElement("details");
       article.className = "card community-summary";
       article.dataset.section = item.section;
       const heading = el("summary", "community-summary-toggle", "");
-      heading.appendChild(el("h3", "", summaryLabel(item.section, config, lang, fallback)));
+      heading.appendChild(el("h3", "", summaryLabel(item.section, config, textLang, fallback)));
       article.appendChild(heading);
       article.appendChild(el("p", "community-summary-text", item.text));
-      article.appendChild(el("p", "community-summary-meta", summaryMeta(item, lang)));
+      article.appendChild(el("p", "community-summary-meta", summaryMeta(item, textLang)));
       grid.appendChild(article);
     }
     section.appendChild(grid);

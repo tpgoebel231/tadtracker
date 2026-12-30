@@ -31,8 +31,9 @@ test("home and About Discord buttons use the renamed channel", () => {
   }
 });
 
-test("home readiness heading is translated on the German page only", () => {
+test("home readiness heading is translated on the German and Dutch pages", () => {
   assert.ok(read("index.html").includes('<aside id="readiness-widget" aria-label="Bereit für Unsupervised?">'));
   assert.ok(read("en/index.html").includes('<aside id="readiness-widget" aria-label="Unsupervised Readiness">'));
-  assert.ok(read("src/readiness.ts").includes('lang === "en" ? "Unsupervised Readiness" : "Bereit für Unsupervised?"'));
+  assert.ok(read("nl/index.html").includes('<aside id="readiness-widget" aria-label="Klaar voor Unsupervised?">'));
+  assert.ok(read("src/readiness.ts").includes('de: "Bereit für Unsupervised?", en: "Unsupervised Readiness", nl: "Klaar voor Unsupervised?"'));
 });

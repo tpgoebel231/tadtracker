@@ -1,5 +1,11 @@
 import { DEFAULT_VERSIONS, apiOrigin, esc, versionLabel } from "./data";
-import { type Lang, getLang } from "./i18n";
+import { PAGE_PATHS, type Lang, getLang, usesDecimalComma } from "./i18n";
+
+const NA: Record<Lang, string> = { de: "k. A.", en: "N/A", nl: "n.v.t." };
+
+function pick(lang: Lang, texts: Record<Lang, string>): string {
+  return texts[lang];
+}
 import { provideSummaryConfig } from "./summaries";
 import { currentVersion, versionsFromConfig } from "./versions";
 
@@ -31,31 +37,37 @@ export function getReadinessVerdict(
   if (!total || total <= 0) {
     return {
       tone: "empty",
-      label: lang === "en" ? "No votes yet" : "Noch keine Stimmen",
-      detail: lang === "en" ? "Be the first to submit a rating." : "Gib die erste Bewertung ab.",
-      percentText: lang === "en" ? "N/A" : "k. A.",
+      label: pick(lang, { de: "Noch keine Stimmen", en: "No votes yet", nl: "Nog geen stemmen" }),
+      detail: pick(lang, { de: "Gib die erste Bewertung ab.", en: "Be the first to submit a rating.", nl: "Geef de eerste beoordeling." }),
+      percentText: pick(lang, NA),
       barWidth: 0,
     };
   }
   if (hidden || jaPercent == null || Number.isNaN(Number(jaPercent))) {
     return {
       tone: "empty",
-      label: lang === "en" ? "Too few votes" : "Zu wenige Stimmen",
-      detail: lang === "en" ? `n = ${total}, more votes needed for a verdict.` : `n = ${total}, mehr Stimmen für ein Urteil nötig.`,
-      percentText: lang === "en" ? "N/A" : "k. A.",
+      label: pick(lang, { de: "Zu wenige Stimmen", en: "Too few votes", nl: "Te weinig stemmen" }),
+      detail: pick(lang, {
+        de: `n = ${total}, mehr Stimmen für ein Urteil nötig.`,
+        en: `n = ${total}, more votes needed for a verdict.`,
+        nl: `n = ${total}, meer stemmen nodig voor een oordeel.`,
+      }),
+      percentText: pick(lang, NA),
       barWidth: 0,
     };
   }
   const pct = Math.max(0, Math.min(100, Number(jaPercent)));
-  const percentText = lang === "en" ? `${pct.toFixed(1)}%` : `${pct.toFixed(1).replace(".", ",")} %`;
-  const detail = lang === "en"
-    ? `${ja} of ${total} ${total === 1 ? "voter says" : "voters say"} Yes`
-    : `${ja} von ${total} ${total === 1 ? "Stimme sagt" : "Stimmen sagen"} Ja`;
+  const percentText = usesDecimalComma(lang) ? `${pct.toFixed(1).replace(".", ",")} %` : `${pct.toFixed(1)}%`;
+  const detail = pick(lang, {
+    de: `${ja} von ${total} ${total === 1 ? "Stimme sagt" : "Stimmen sagen"} Ja`,
+    en: `${ja} of ${total} ${total === 1 ? "voter says" : "voters say"} Yes`,
+    nl: `${ja} van ${total} ${total === 1 ? "stem zegt" : "stemmen zeggen"} Ja`,
+  });
 
   if (pct < 25) {
     return {
       tone: "low",
-      label: lang === "en" ? "Not ready" : "Nicht bereit",
+      label: pick(lang, { de: "Nicht bereit", en: "Not ready", nl: "Niet klaar" }),
       detail,
       percentText,
       barWidth: pct,
@@ -64,7 +76,7 @@ export function getReadinessVerdict(
   if (pct < 50) {
     return {
       tone: "midlow",
-      label: lang === "en" ? "Not ready yet" : "Noch nicht bereit",
+      label: pick(lang, { de: "Noch nicht bereit", en: "Not ready yet", nl: "Nog niet klaar" }),
       detail,
       percentText,
       barWidth: pct,
@@ -73,7 +85,7 @@ export function getReadinessVerdict(
   if (pct < 75) {
     return {
       tone: "mid",
-      label: lang === "en" ? "Mixed verdict" : "Geteiltes Bild",
+      label: pick(lang, { de: "Geteiltes Bild", en: "Mixed verdict", nl: "Verdeeld beeld" }),
       detail,
       percentText,
       barWidth: pct,
@@ -81,7 +93,7 @@ export function getReadinessVerdict(
   }
   return {
     tone: "high",
-    label: lang === "en" ? "Ready" : "Bereit",
+    label: pick(lang, { de: "Bereit", en: "Ready", nl: "Klaar" }),
     detail,
     percentText,
     barWidth: pct,
@@ -91,18 +103,20 @@ export function getReadinessVerdict(
 export async function mountReadiness(root: HTMLElement | null) {
   if (!root) return;
   const lang = getLang();
-  const ratingsHref = lang === "en" ? "./ratings/" : "./bewertungen/";
-  const titleText = lang === "en" ? "Unsupervised Readiness" : "Bereit für Unsupervised?";
-  const subText = lang === "en"
-    ? "Share of drivers who think TAD is ready to drive without supervision"
-    : "Anteil der Fahrer, die TAD für bereit zum Fahren ohne Aufsicht halten";
-  const linkText = lang === "en" ? "View full ratings" : "Alle Bewertungen ansehen";
+  const ratingsHref = "./" + PAGE_PATHS[lang].bewertungen.split("/").pop() + "/";
+  const titleText = pick(lang, { de: "Bereit für Unsupervised?", en: "Unsupervised Readiness", nl: "Klaar voor Unsupervised?" });
+  const subText = pick(lang, {
+    de: "Anteil der Fahrer, die TAD für bereit zum Fahren ohne Aufsicht halten",
+    en: "Share of drivers who think TAD is ready to drive without supervision",
+    nl: "Aandeel bestuurders dat vindt dat TAD klaar is om zonder toezicht te rijden",
+  });
+  const linkText = pick(lang, { de: "Alle Bewertungen ansehen", en: "View full ratings", nl: "Bekijk alle beoordelingen" });
 
   root.innerHTML =
     '<div class="card readiness-card" aria-live="polite">' +
     '<p class="readiness-kicker">' + esc(titleText) + "</p>" +
     '<p class="readiness-pct is-loading">...</p>' +
-    '<p class="readiness-meta">' + (lang === "en" ? "Loading live community verdict..." : "Aktuelles Community-Urteil wird geladen...") + "</p>" +
+    '<p class="readiness-meta">' + pick(lang, { de: "Aktuelles Community-Urteil wird geladen...", en: "Loading live community verdict...", nl: "Actueel oordeel van de community wordt geladen..." }) + "</p>" +
     "</div>";
 
   try {
@@ -132,7 +146,7 @@ export async function mountReadiness(root: HTMLElement | null) {
       '<div class="card readiness-card tone-' + verdict.tone + '" aria-live="polite">' +
       '<div class="readiness-top">' +
       '<span class="readiness-kicker">' + esc(titleText) + "</span>" +
-      '<span class="readiness-ver">' + esc((lang === "en" ? "Current version: " : "Aktuelle Version: ") + vLabel) + "</span>" +
+      '<span class="readiness-ver">' + esc(pick(lang, { de: "Aktuelle Version: ", en: "Current version: ", nl: "Huidige versie: " }) + vLabel) + "</span>" +
       "</div>" +
       '<p class="readiness-pct">' + esc(verdict.percentText) + "</p>" +
       '<p class="readiness-badge tone-' + verdict.tone + '">' + esc(verdict.label) + "</p>" +
@@ -144,15 +158,15 @@ export async function mountReadiness(root: HTMLElement | null) {
       '<a class="readiness-link" href="' + ratingsHref + '">' + esc(linkText) + " →</a>" +
       (versions.length > 1
         ? '<a class="readiness-other" id="readiness-other-versions" href="' + esc(ratingsHref + "?version=" + encodeURIComponent(versions.find((v) => v.id !== version.id).id)) + '">' +
-          esc(lang === "en" ? "See ratings for other software versions" : "Bewertungen anderer Softwareversionen ansehen") + "</a>"
+          esc(pick(lang, { de: "Bewertungen anderer Softwareversionen ansehen", en: "See ratings for other software versions", nl: "Bekijk beoordelingen van andere softwareversies" })) + "</a>"
         : "") +
       "</div>";
   } catch {
     root.innerHTML =
       '<div class="card readiness-card tone-empty">' +
       '<p class="readiness-kicker">' + esc(titleText) + "</p>" +
-      '<p class="readiness-pct">' + (lang === "en" ? "N/A" : "k. A.") + "</p>" +
-      '<p class="readiness-meta">' + (lang === "en" ? "Live verdict is currently unavailable." : "Aktuelles Urteil ist gerade nicht verfügbar.") + "</p>" +
+      '<p class="readiness-pct">' + pick(lang, NA) + "</p>" +
+      '<p class="readiness-meta">' + pick(lang, { de: "Aktuelles Urteil ist gerade nicht verfügbar.", en: "Live verdict is currently unavailable.", nl: "Het actuele oordeel is momenteel niet beschikbaar." }) + "</p>" +
       '<a class="readiness-link" href="' + ratingsHref + '">' + esc(linkText) + " →</a>" +
       "</div>";
   }

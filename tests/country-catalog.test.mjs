@@ -28,7 +28,7 @@ function pr157Shape(base) {
   cfg.countries = cfg.countries.map((c) => ({ ...c, approvedOn: dates[c.id] ?? "2026-01-01" }));
   cfg.allCountries = [
     ...cfg.countries.map((c) => ({ id: c.id, label: c.label, name: { de: c.label, en: c.id === "DE" ? "Germany" : c.id }, approvedOn: c.approvedOn })),
-    { id: "AT", label: "Österreich", name: { de: "Österreich", en: "Austria" }, approvedOn: null },
+    { id: "AT", label: "Österreich", name: { de: "Österreich", en: "Austria", nl: "Oostenrijk" }, approvedOn: null },
   ];
   return cfg;
 }
@@ -62,20 +62,20 @@ test("newly approved country appears with German and English names", () => {
   assert.equal(mod.applyConfigCatalog(cfg), true);
   assert.equal(mod.catalogFromBackend(), true);
   const at = mod.countryById("AT");
-  assert.deepEqual(at.name, { de: "Österreich", en: "Austria" });
-  assert.deepEqual(at.regions.find((r) => r.id === "AT-2"), { id: "AT-2", de: "Kärnten", en: "Carinthia" });
+  assert.deepEqual(at.name, { de: "Österreich", en: "Austria", nl: "Oostenrijk" });
+  assert.deepEqual(at.regions.find((r) => r.id === "AT-2"), { id: "AT-2", de: "Kärnten", en: "Carinthia", nl: "Carinthia" });
   assert.ok(mod.sortedCountries("en").some((c) => c.name.en === "Austria"));
   assert.equal(mod.regionDisplayName("AT", "AT-2", "en"), "Carinthia");
 });
 
 test("config-provided localized names win over local tables", () => {
   const cfg = structuredClone(live);
-  cfg.countries = cfg.countries.map((c) => (c.id === "DE" ? { ...c, name: { de: "Deutschland X", en: "Germany X" } } : c));
+  cfg.countries = cfg.countries.map((c) => (c.id === "DE" ? { ...c, name: { de: "Deutschland X", en: "Germany X", nl: "Duitsland" } } : c));
   cfg.regions.DE = cfg.regions.DE.map((id) => (id === "Bayern" ? { id, de: "Bayern X", en: "Bavaria X" } : id));
   const cat = mod.parseConfigCatalog(cfg);
   const de = cat.find((c) => c.id === "DE");
-  assert.deepEqual(de.name, { de: "Deutschland X", en: "Germany X" });
-  assert.deepEqual(de.regions.find((r) => r.id === "Bayern"), { id: "Bayern", de: "Bayern X", en: "Bavaria X" });
+  assert.deepEqual(de.name, { de: "Deutschland X", en: "Germany X", nl: "Duitsland" });
+  assert.deepEqual(de.regions.find((r) => r.id === "Bayern"), { id: "Bayern", de: "Bayern X", en: "Bavaria X", nl: "Beieren" });
 });
 
 test("unknown ids fall back to the id", () => {
@@ -83,8 +83,8 @@ test("unknown ids fall back to the id", () => {
   cfg.countries.push({ id: "ZZ", label: "Fantasieland" });
   cfg.regions.ZZ = ["ZZ-1"];
   const zz = mod.parseConfigCatalog(cfg).find((c) => c.id === "ZZ");
-  assert.deepEqual(zz.name, { de: "Fantasieland", en: "ZZ" });
-  assert.deepEqual(zz.regions[0], { id: "ZZ-1", de: "ZZ-1", en: "ZZ-1" });
+  assert.deepEqual(zz.name, { de: "Fantasieland", en: "ZZ", nl: "ZZ" });
+  assert.deepEqual(zz.regions[0], { id: "ZZ-1", de: "ZZ-1", en: "ZZ-1", nl: "ZZ-1" });
 });
 
 test("countries with empty approvedOn are skipped", () => {

@@ -1,7 +1,14 @@
-export type Lang = "de" | "en";
+export type Lang = "de" | "en" | "nl";
 
 export function getLang(): Lang {
-  return document.documentElement.lang.toLowerCase().startsWith("en") ? "en" : "de";
+  const lang = document.documentElement.lang.toLowerCase();
+  if (lang.startsWith("nl")) return "nl";
+  return lang.startsWith("en") ? "en" : "de";
+}
+
+/** Dutch uses a comma as decimal separator, like German. */
+export function usesDecimalComma(lang: Lang): boolean {
+  return lang !== "en";
 }
 
 export type PageId = "start" | "bewerten" | "bewertungen" | "rollout" | "ueber" | "privacy";
@@ -24,6 +31,14 @@ export const PAGE_PATHS: Record<Lang, Record<PageId, string>> = {
     ueber: "en/about",
     privacy: "en/privacy",
   },
+  nl: {
+    start: "nl",
+    bewerten: "nl/beoordelen",
+    bewertungen: "nl/beoordelingen",
+    rollout: "nl/rollout",
+    ueber: "nl/over",
+    privacy: "nl/privacy",
+  },
 };
 
 export const NAV_LABELS: Record<Lang, Record<PageId, string>> = {
@@ -41,6 +56,14 @@ export const NAV_LABELS: Record<Lang, Record<PageId, string>> = {
     bewertungen: "Ratings",
     rollout: "Rollout",
     ueber: "About",
+    privacy: "Privacy",
+  },
+  nl: {
+    start: "Home",
+    bewerten: "Beoordelen",
+    bewertungen: "Beoordelingen",
+    rollout: "Rollout",
+    ueber: "Over",
     privacy: "Privacy",
   },
 };
@@ -62,6 +85,13 @@ export const FLAG_UK_SVG =
   '<path d="M30,0 V42 M0,21 H60" stroke="#C8102E" stroke-width="7"/>' +
   "</svg>";
 
+export const FLAG_NL_SVG =
+  '<svg class="flag-svg" width="20" height="14" viewBox="0 0 20 14" aria-hidden="true">' +
+  '<rect width="20" height="14" fill="#21468B"/>' +
+  '<rect width="20" height="4.67" y="0" fill="#AE1C28"/>' +
+  '<rect width="20" height="4.67" y="4.67" fill="#FFFFFF"/>' +
+  "</svg>";
+
 export const GROUP_LABELS: Record<Lang, Record<string, string>> = {
   de: {
     Standardsituationen: "Standardsituationen",
@@ -72,6 +102,11 @@ export const GROUP_LABELS: Record<Lang, Record<string, string>> = {
     Standardsituationen: "Standard situations",
     Ausnahmesituationen: "Edge cases",
     Gesamtwertungen: "Overall ratings",
+  },
+  nl: {
+    Standardsituationen: "Standaardsituaties",
+    Ausnahmesituationen: "Bijzondere situaties",
+    Gesamtwertungen: "Algemene beoordelingen",
   },
 };
 
@@ -116,8 +151,51 @@ export const CRITERION_EN: Record<string, string> = {
   c43: "Appropriate driver monitoring",
 };
 
+export const CRITERION_NL: Record<string, string> = {
+  c5: "Veilig rijden met een passende snelheid (rekening houdend met borden, wegomstandigheden en verkeer)",
+  c6: "Soepele en veilige rijstrookwisselingen bij matig verkeer",
+  c7: "Soepele en veilige rijstrookwisselingen bij druk verkeer (bumper aan bumper)",
+  c8: "Soepele en veilige bochten naar rechts en links",
+  c9: "Soepele en veilige bochten naar links over meerdere rijstroken met tegemoetkomend verkeer",
+  c10: "Soepel en veilig rijden door haarspeldbochten",
+  c11: "Soepele en veilige stops en acceleraties",
+  c12: "Soepel en veilig gedrag bij stopborden",
+  c13: "Soepel en veilig rijden door rotondes",
+  c14: "Soepele en veilige reactie op afremmend verkeer voor je",
+  c15: "Soepele en veilige invoeging op drukke autowegen of snelwegen",
+  c16: "Soepele en veilige reactie op auto's die op jouw rijstrook invoegen",
+  c17: "Soepel en veilig gedrag rond voetgangers",
+  c18: "Correct gedrag bij rode verkeerslichten",
+  c19: "Correct gebruik van de richtingaanwijzers",
+  c20: "Correct gedrag bij knipperende oranje of defecte verkeerslichten",
+  c21: "Correcte keuze van de rijstrook en navigatieplanning",
+  c22: "Betrouwbaar automatisch wegrijden na activering",
+  c23: "Betrouwbaar automatisch parkeren aan het einde van een rit",
+  c24: "Vlot en veilig inparkeren (Auto Park)",
+  c25: "Rekening houdend en veilig positioneren van het voertuig bij stilstand",
+  c26: "Soepele en veilige ontwijking van kuilen in de weg",
+  c27: "Soepele en veilige U-bochten",
+  c28: "Verstandige en veilige navigatie door parkeergarages en over parkeerterreinen",
+  c29: "Soepele en veilige navigatie door wegwerkzaamheden en langs afzettingen",
+  c30: "Soepele en veilige reactie op geblokkeerde rijstroken voor je (stadsverkeer)",
+  c31: "Soepele en veilige reactie op geblokkeerde rijstroken voor je (snelweg)",
+  c32: "Soepele en veilige ontwijking van obstakels voor je (dieren, voorwerpen, geparkeerde auto's)",
+  c33: "Soepele en veilige ontwijking van plassen",
+  c34: "Soepele en veilige correcties achteruit",
+  c35: "Correct gedrag rond hulpdiensten",
+  c36: "Correct gedrag wanneer de politie of handgebaren het verkeer regelen",
+  c37: "Soepel en veilig wachten op een voertuig dat voor je achteruit inparkeert, met tijdige afstand",
+  c39: "Ritten zonder het gaspedaal in te trappen",
+  c40: "Ritten zonder noodzakelijke ingrepen",
+  c41: "Rijden bij regen",
+  c42: "Rijden in het donker",
+  c43: "Passende bestuurdersmonitoring",
+};
+
 export function criterionText(id: string, deText: string, lang: Lang): string {
-  return lang === "en" ? (CRITERION_EN[id] || deText) : deText;
+  if (lang === "en") return CRITERION_EN[id] || deText;
+  if (lang === "nl") return CRITERION_NL[id] || CRITERION_EN[id] || deText;
+  return deText;
 }
 
 export function groupLabel(group: string, lang: Lang): string {
@@ -127,16 +205,19 @@ export function groupLabel(group: string, lang: Lang): string {
 export const COUNTRY_LABELS: Record<Lang, Record<string, string>> = {
   de: { DE: "Deutschland", CH: "Schweiz" },
   en: { DE: "Germany", CH: "Switzerland" },
+  nl: { DE: "Duitsland", CH: "Zwitserland" },
 };
 
 export const ROAD_LABELS: Record<Lang, Record<string, string>> = {
   de: { stadt: "Stadt", land: "Land", autobahn: "Autobahn" },
   en: { stadt: "City", land: "Rural", autobahn: "Highway" },
+  nl: { stadt: "Stad", land: "Buitenweg", autobahn: "Snelweg" },
 };
 
 export const REGION_TYPE_LABEL: Record<Lang, Record<string, string>> = {
   de: { DE: "Bundesland", CH: "Kanton", all: "Bundesland / Kanton" },
   en: { DE: "State (Bundesland)", CH: "Canton", all: "State / Canton" },
+  nl: { DE: "Deelstaat (Bundesland)", CH: "Kanton", all: "Deelstaat / Kanton" },
 };
 
 export const UI = {
@@ -229,5 +310,50 @@ export const UI = {
     close: "Close",
     loadingComments: "Loading comments.",
     noComments: "No comments yet.",
+  },
+  nl: {
+    logoAria: "TAD Tracker, home",
+    menuAria: "Menu",
+    langAria: "Kies een taal",
+    footerPrefix: "TAD Tracker · een communityproject van ",
+    privacy: "Privacy",
+    cookieSettings: "Cookie-instellingen",
+    // Form
+    chooseVersion: "Kies een versie",
+    tadVersion: "Softwareversie",
+    whereDrive: "Waar rijd je?",
+    country: "Land",
+    pleaseChoose: "Maak een keuze",
+    mostlyDrive: "Ik rijd vooral op",
+    rateCriteria: "Beoordeel de criteria",
+    scaleNote1: "Zo is de schaal bedoeld: 0 = volledig onbekwaam, 8 = zo goed als een mens, 9 = iets beter dan een mens, 10 = duidelijk beter dan een mens.",
+    scaleNote2: 'Situaties die je te zelden hebt meegemaakt, laat je op "te zelden getest" staan.',
+    rareBtn: "te zelden getest",
+    commentLabel: (max: number) => `Opmerking (optioneel, maximaal ${max} tekens)`,
+    unsupNote: "Vind je deze versie klaar om zonder toezicht te rijden? Dit is een ja/nee-vraag, geen cijfer.",
+    yes: "Ja",
+    no: "Nee",
+    submit: "Beoordeling opslaan",
+    saving: "Opslaan...",
+    missingPrefix: "Vul nog in: ",
+    missingRoad: "Wegtype",
+    missingUnsup: "Klaar voor Unsupervised",
+    needOneScore: "Beoordeel minstens één criterium met een cijfer van 0 tot 10.",
+    savedUpdate: "Je beoordeling is bijgewerkt.",
+    savedNew: "Je beoordeling is opgeslagen.",
+    saveError: "Je beoordeling kon niet worden opgeslagen.",
+    // Results
+    version: "Softwareversie",
+    all: "Alle",
+    loadError: "De beoordelingen konden niet worden geladen.",
+    unavailable: "Resultaten niet beschikbaar.",
+    votesCount: (n: number) => `${n} ${n === 1 ? "stem" : "stemmen"} in deze selectie.`,
+    tooFewVotes: (n: number) => `n = ${n}, te weinig stemmen`,
+    unsupLine: (pct: number, ja: number, total: number) => `Ja: ${String(pct).replace(".", ",")} procent (${ja} van ${total})`,
+    comments: "Opmerkingen",
+    commentsCount: (n: number) => `Opmerkingen (${n})`,
+    close: "Sluiten",
+    loadingComments: "Opmerkingen worden geladen.",
+    noComments: "Nog geen opmerkingen.",
   },
 } as const;

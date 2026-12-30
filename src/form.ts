@@ -41,6 +41,28 @@ const RECOVERY_TEXT = {
     storedLoad: "Meine Bewertung laden",
     storedNote: "Dieser Browser hat deinen Code für diese Version gespeichert.",
   },
+  nl: {
+    title: "Mijn beoordeling ophalen",
+    note: "Heb je al eens een beoordeling gegeven en je persoonlijke code bewaard? Vul hem hier in, dan wordt je beoordeling geladen en kun je hem bekijken of wijzigen.",
+    label: "Persoonlijke code",
+    placeholder: "TAD-XXXX-XXXX-XXXX",
+    button: "Ophalen",
+    loading: "Beoordeling wordt geladen ...",
+    loaded: "Je opgeslagen beoordeling is geladen. Je kunt hem bekijken of wijzigen en opnieuw versturen. Daarbij wordt je eerdere beoordeling overschreven.",
+    notFound: "Code niet gevonden. Controleer of je hem goed hebt ingevuld.",
+    limited: "Te veel pogingen. Wacht een paar minuten en probeer het dan opnieuw.",
+    error: "Je beoordeling kon nu niet worden opgehaald. Probeer het later nog eens.",
+    empty: "Vul je persoonlijke code in.",
+    boxTitle: "Je persoonlijke code",
+    boxNote: "Met deze code kun je je beoordeling later op elk apparaat ophalen en wijzigen. Bewaar hem goed, want wie de code heeft, kan de beoordeling wijzigen.",
+    linkLabel: "Je persoonlijke link",
+    copy: "Kopiëren",
+    copied: "Gekopieerd",
+    copyFail: "Selecteer en kopieer",
+    storedLabel: "Je code voor deze versie:",
+    storedLoad: "Mijn beoordeling laden",
+    storedNote: "Deze browser heeft je code voor deze versie opgeslagen.",
+  },
   en: {
     title: "Retrieve my rating",
     note: "Have you rated before and saved your personal code? Enter it here to load your rating so you can view or change it.",
@@ -69,8 +91,15 @@ export function mountForm(root) {
   const lang = getLang();
   const t = UI[lang];
   const rt = RECOVERY_TEXT[lang];
-  const generalTitle = lang === "en" ? "General comment on this version" : "Allgemeiner Kommentar zu dieser Version";
-  const fx = lang === "en"
+  const generalTitle = lang === "en" ? "General comment on this version" : lang === "nl" ? "Algemene opmerking over deze versie" : "Allgemeiner Kommentar zu dieser Version";
+  const fx = lang === "nl"
+    ? {
+        where: "Locatie", criteria: "Criteria", submit: "Versturen", navAria: "Onderdelen van het formulier",
+        addComment: "Opmerking toevoegen", editComment: "Opmerking bewerken",
+        partial: (n) => "Je hoeft niet alles in één keer in te vullen: vanaf " + n + " beoordeelde criteria kun je versturen en later verdergaan met je herstelcode.",
+        unsup: "Klaar voor Unsupervised?",
+      }
+    : lang === "en"
     ? {
         where: "Location", criteria: "Criteria", submit: "Submit", navAria: "Form sections",
         addComment: "Add comment", editComment: "Edit comment",
@@ -85,7 +114,9 @@ export function mountForm(root) {
       };
   const generalNote = lang === "en"
     ? "Optional overall impression of this TAD version (plain text, max " + TAD_COMMENT_MAX + " characters)."
-    : "Optionaler Gesamteindruck zu dieser TAD-Version (Klartext, höchstens " + TAD_COMMENT_MAX + " Zeichen).";
+    : lang === "nl"
+      ? "Optionele algemene indruk van deze TAD-versie (platte tekst, maximaal " + TAD_COMMENT_MAX + " tekens)."
+      : "Optionaler Gesamteindruck zu dieser TAD-Version (Klartext, höchstens " + TAD_COMMENT_MAX + " Zeichen).";
 
   const state = {
     versions: DEFAULT_VERSIONS,
@@ -117,7 +148,7 @@ export function mountForm(root) {
     '<label class="fld" for="tad-version">' + esc(t.tadVersion) + "</label>" +
     '<select id="tad-version" aria-describedby="tad-version-hint"></select>' +
     '<p class="scale-note" id="tad-version-hint" aria-live="polite"></p>' +
-    '<details class="version-history" id="tad-version-history" hidden><summary>' + esc(lang === "en" ? "When was each version in use?" : "Wann war welche Version im Einsatz?") + '</summary><ul id="tad-version-history-list"></ul></details></section>' +
+    '<details class="version-history" id="tad-version-history" hidden><summary>' + esc(lang === "en" ? "When was each version in use?" : lang === "nl" ? "Wanneer was welke versie in gebruik?" : "Wann war welche Version im Einsatz?") + '</summary><ul id="tad-version-history-list"></ul></details></section>' +
     '<section class="stored-code" id="stored-code" role="region" aria-labelledby="stored-code-label" hidden></section>' +
     '<details class="card recover" id="tad-recover"><summary class="recover-summary"><h2 id="recover-title">' + esc(rt.title) + "</h2></summary>" +
     '<p class="scale-note">' + esc(rt.note) + "</p>" +
@@ -211,8 +242,8 @@ export function mountForm(root) {
       return "<li><strong>" + esc(versionLabel(v, state.country)) + "</strong>" + (h ? ": " + esc(h) : "") + "</li>";
     }).join("");
     const label = selectedLabel();
-    $("#recover-version").textContent = (lang === "en" ? "Selected software version: " : "Ausgewählte Softwareversion: ") + label;
-    $("#submit-version").textContent = (lang === "en" ? "Your rating is for " : "Deine Bewertung gilt für ") + label + ".";
+    $("#recover-version").textContent = (lang === "en" ? "Selected software version: " : lang === "nl" ? "Gekozen softwareversie: " : "Ausgewählte Softwareversion: ") + label;
+    $("#submit-version").textContent = (lang === "en" ? "Your rating is for " : lang === "nl" ? "Je beoordeling geldt voor " : "Deine Bewertung gilt für ") + label + ".";
   }
   function renderCountries() {
     const countries = sortedCountries(lang);
@@ -398,8 +429,8 @@ export function mountForm(root) {
     box.dataset.state = ok ? "ok" : "pending";
     $("#scored-counter-text").textContent = scoredCounterText(scored, total, state.minScored, lang);
     $("#scored-counter-note").textContent = ok
-      ? (lang === "en" ? "You have rated enough criteria." : "Du hast genug Kriterien benotet.")
-      : (lang === "en" ? "Criteria marked as too rarely tested do not count." : "Als zu selten getestet markierte Kriterien zählen nicht.");
+      ? (lang === "en" ? "You have rated enough criteria." : lang === "nl" ? "Je hebt genoeg criteria beoordeeld." : "Du hast genug Kriterien benotet.")
+      : (lang === "en" ? "Criteria marked as too rarely tested do not count." : lang === "nl" ? "Criteria die als te zelden getest zijn gemarkeerd, tellen niet mee." : "Als zu selten getestet markierte Kriterien zählen nicht.");
     if (ok && minHintShown) {
       minHintShown = false;
       clearCritHint();
@@ -522,7 +553,7 @@ export function mountForm(root) {
     }
     const link = recoveryLink(code, lang, state.versionId);
     box.innerHTML =
-      '<p class="stored-line"><span id="stored-code-label">' + esc((lang === "en" ? "Your code for " : "Dein Code für ") + selectedLabel() + ":") + '</span> <code class="stored-value" id="stored-code-value">' + esc(code) + "</code>" +
+      '<p class="stored-line"><span id="stored-code-label">' + esc((lang === "en" ? "Your code for " : lang === "nl" ? "Je code voor " : "Dein Code für ") + selectedLabel() + ":") + '</span> <code class="stored-value" id="stored-code-value">' + esc(code) + "</code>" +
       '<button type="button" class="stored-copy" data-stored-copy="code">' + esc(rt.copy) + "</button></p>" +
       '<p class="stored-line stored-link-line"><span class="stored-link-label">' + esc(rt.linkLabel) + ':</span> <a class="stored-link" id="stored-link-value" href="' + esc(link) + '">' + esc(link) + "</a>" +
       '<button type="button" class="stored-copy" data-stored-copy="link">' + esc(rt.copy) + "</button></p>" +
@@ -703,7 +734,9 @@ export function mountForm(root) {
       persistDraft();
       showError(lang === "en"
         ? "Please fill in country, region, primary road type and the Yes/No question."
-        : "Bitte Land, Region, überwiegend gefahrene Straßen und die Ja/Nein-Frage ausfüllen.");
+        : lang === "nl"
+          ? "Vul land, regio, het wegtype waarop je vooral rijdt en de ja/nee-vraag in."
+          : "Bitte Land, Region, überwiegend gefahrene Straßen und die Ja/Nein-Frage ausfüllen.");
       if (open[0]) scrollToField(open[0]);
       return;
     }
@@ -855,7 +888,9 @@ export function mountForm(root) {
       if (linkedVersion && linkedVersion !== state.versionId) {
         showRecoverError(lang === "en"
           ? "This software version is not available. Please choose the software version for your code."
-          : "Diese Softwareversion ist nicht verfügbar. Bitte wähle die Softwareversion zu deinem Code.");
+          : lang === "nl"
+            ? "Deze softwareversie is niet beschikbaar. Kies de softwareversie die bij je code hoort."
+            : "Diese Softwareversion ist nicht verfügbar. Bitte wähle die Softwareversion zu deinem Code.");
         return false;
       }
       return retrieve(urlCode, false, true);
