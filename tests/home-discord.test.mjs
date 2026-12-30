@@ -7,8 +7,8 @@ const root = path.resolve(import.meta.dirname, "..");
 const read = (rel) => fs.readFileSync(path.join(root, rel), "utf8");
 
 for (const [rel, lead, label] of [
-  ["index.html", "Diskutier mit in der Community", "Diskutiere mit auf Discord: #fsd"],
-  ["en/index.html", "Join the discussion in the community", "Join the discussion on Discord: #fsd"],
+  ["index.html", "Diskutier mit in der Community", "Diskutiere mit auf Discord: #tad-fsd"],
+  ["en/index.html", "Join the discussion in the community", "Join the discussion on Discord: #tad-fsd"],
 ]) {
   test(rel + " shows the Discord button below the home summaries", () => {
     const html = read(rel);
