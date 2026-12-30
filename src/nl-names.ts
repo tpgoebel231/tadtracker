@@ -73,6 +73,9 @@ export const NL_REGION_NAMES: Record<string, Record<string, string>> = {
     "South Moravian": "Zuid-Moravië",
   },
   DE: {
+    "Berlin": "Berlijn",
+    "Hessen": "Hessen",
+    "Mecklenburg-Vorpommern": "Mecklenburg-Voor-Pommeren",
     "Bayern": "Beieren",
     "Niedersachsen": "Nedersaksen",
     "Nordrhein-Westfalen": "Noordrijn-Westfalen",

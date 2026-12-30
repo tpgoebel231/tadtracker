@@ -146,8 +146,10 @@ export function voteErrorText(body: any, lang: string, fallback: string, total: 
   // Map by backend code; older generic 429 responses keep their existing message below.
   if (codes.includes("vote_rate_limited_device")) return voteSaveText(lang).device;
   if (codes.includes("vote_rate_limited_network")) return voteSaveText(lang).network;
-  if (lang !== "en") return message || fallback;
-  if (message && EN_MESSAGES[message]) return EN_MESSAGES[message];
+  if (lang !== "en" && lang !== "nl") return message || fallback;
+  const nl = lang === "nl";
+  const table = nl ? NL_MESSAGES : EN_MESSAGES;
+  if (message && table[message]) return table[message];
   const comment = message.match(/^Kommentare dürfen höchstens (\d+) Zeichen haben\.$/);
   if (comment) return nl ? "Opmerkingen mogen maximaal " + comment[1] + " tekens lang zijn." : "Comments can be at most " + comment[1] + " characters long.";
 
