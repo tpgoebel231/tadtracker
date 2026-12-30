@@ -133,3 +133,9 @@ for (const [rel, heading, text] of [
   const html = readFileSync(join(dist, rel), "utf8");
   assert.ok(html.includes("<h2>" + heading + "</h2>\n<p>" + text + "</p>\n</section>"), rel + ": unexpected About introduction");
 }
+
+// About pages: built output includes the misuse-protection section.
+for (const [rel, heading] of [["ueber/index.html","So schützen wir die Bewertungen"],["en/about/index.html","How we keep the ratings honest"]]) {
+  const html = readFileSync(join(dist, rel), "utf8");
+  assert.ok(html.includes('<section class="card" id="misuse-protection">\n<h2>' + heading + '</h2>'), rel + ": missing misuse-protection section");
+}
