@@ -129,6 +129,9 @@ dialog.cmt h2{margin:0;font-size:22px}
 .cmt-list li{background:var(--bg);border-radius:14px;padding:10px 14px}
 .cmt-list p{margin:0;white-space:pre-wrap}
 .cmt-list .meta{margin-top:4px;font-size:12px;color:var(--soft)}
+.cmt-list .cmt-tr-note{margin-top:4px;font-size:12px;color:var(--soft)}
+.cmt-tr-toggle{background:none;border:0;padding:2px 0;font:inherit;font-size:12px;font-weight:700;color:var(--coral-dark);text-decoration:underline;cursor:pointer}
+.cmt-tr-toggle:focus-visible{outline:2px solid var(--coral-dark);outline-offset:2px;border-radius:4px}
 
 /* about */
 .prose h2{font-size:24px;font-weight:900;margin:0 0 8px}

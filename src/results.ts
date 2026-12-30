@@ -10,6 +10,7 @@ import {
 } from "./i18n";
 import { getReadinessVerdict } from "./readiness";
 import { commentCountFor, parseCommentCounts } from "./comment-counts";
+import { commentHtml, toggleComment } from "./comment-translation";
 import { mountSummaries, provideSummaryConfig } from "./summaries";
 import { initialVersion, rememberVersionInUrl, requestedVersion, updateVersionLinks, versionHint, versionsFromConfig } from "./versions";
 
@@ -302,6 +303,10 @@ export function mountResults(root) {
       '<p class="scale-note">' + esc(critLabel + " · " + String(versionLabel(selectedVersion(), state.country))) + '</p><div data-list><p class="scale-note">' + esc(t.loadingComments) + "</p></div>";
     document.body.appendChild(dlg);
     dlg.querySelector("[data-close]").addEventListener("click", () => dlg.close());
+    dlg.addEventListener("click", (e) => {
+      const toggle = (e.target as HTMLElement).closest<HTMLElement>("[data-tr-toggle]");
+      if (toggle) toggleComment(toggle);
+    });
     dlg.addEventListener("click", (e) => { if (e.target === dlg) dlg.close(); });
     dlg.addEventListener("close", () => { dlg.remove(); opener.focus(); });
     dlg.showModal();
@@ -324,7 +329,7 @@ export function mountResults(root) {
         : '<ul class="cmt-list">' + collected.map((c) => {
             const cCountry = c.country || state.country || findCountryForRegion(c.region) || "";
             const rName = cCountry ? regionDisplayName(cCountry, c.region, lang) : c.region;
-            return '<li><p>' + esc(c.comment) + '</p><p class="meta">' + esc(rName) + " · " + esc(ROAD_LABELS[lang][c.road] || c.road) + "</p></li>";
+            return '<li>' + commentHtml(c, lang) + '<p class="meta">' + esc(rName) + " · " + esc(ROAD_LABELS[lang][c.road] || c.road) + "</p></li>";
           }).join("") + "</ul>";
     } catch {
       // A failed request (for example the rate limit) is not "no comments".
