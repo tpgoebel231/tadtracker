@@ -36,7 +36,7 @@ export function mountResults(root) {
   const generalSubtitle = lang === "en"
     ? "General community comments on this version"
     : lang === "nl"
-      ? "Algemene opmerkingen van de community over deze versie"
+      ? "Algemene indrukken van bestuurders over deze versie"
       : "Allgemeine Kommentare der Community zu dieser Version";
   const en = lang === "en";
   const nl = lang === "nl";
@@ -46,10 +46,10 @@ export function mountResults(root) {
     summary: en ? "Summary" : nl ? "Samenvatting" : "Zusammenfassung",
     comments: en ? "Comments" : nl ? "Opmerkingen" : "Kommentare",
     navAria: en ? "On this page" : nl ? "Op deze pagina" : "Auf dieser Seite",
-    filter: en ? "Filters" : "Filter",
-    road: en ? "Road type" : nl ? "Wegtype" : "Straßentyp",
+    filter: en || nl ? "Filters" : "Filter",
+    road: en ? "Road type" : nl ? "Soort weg" : "Straßentyp",
     unsup: en ? "READY FOR UNSUPERVISED?" : nl ? "Klaar voor Unsupervised?" : "Bereit für Unsupervised?",
-    scale: (en ? "How to read the scale: " : nl ? "Zo lees je de schaal: " : "So ist die Skala zu lesen: ") + t.scaleNote1.replace(/^[^:]+:\s*/, ""),
+    scale: (en ? "How to read the scale: " : nl ? "Betekenis van de cijfers: " : "So ist die Skala zu lesen: ") + t.scaleNote1.replace(/^[^:]+:\s*/, ""),
     rate: en ? "Rate now" : nl ? "Nu beoordelen" : "Jetzt bewerten",
     rateHref: en ? "../rate/" : nl ? "../beoordelen/" : "../bewerten/",
     loading: en ? "Loading ratings..." : nl ? "Beoordelingen worden geladen..." : "Bewertungen werden geladen...",

@@ -47,12 +47,12 @@ test("German and English pages link to their Dutch counterpart", () => {
 });
 
 test("Dutch copy uses informal je and the approved readiness wording", () => {
-  assert.ok(read("nl/over/index.html").includes("<h2>Zo beschermen we de beoordelingen</h2>"));
-  assert.ok(read("nl/over/index.html").includes("Je hebt geen account of login nodig om mee te doen."));
+  assert.ok(read("nl/over/index.html").includes("<h2>Zo houden we de beoordelingen betrouwbaar</h2>"));
+  assert.ok(read("nl/over/index.html").includes("Je hebt geen account nodig en hoeft niet in te loggen om mee te doen."));
   const privacy = read("nl/privacy/index.html");
   assert.ok(privacy.includes("naar het Duits, Engels en Nederlands"));
   assert.ok(!/(?<![\p{L}])(?:U|Uw)(?![\p{L}])/u.test(privacy.replace(/<[^>]+>/g, " ")), "formal U in Dutch privacy");
-  assert.ok(read("src/i18n.ts").includes("0 = volledig onbekwaam, 8 = zo goed als een mens, 9 = iets beter dan een mens, 10 = duidelijk beter dan een mens."));
+  assert.ok(read("src/i18n.ts").includes("0 = kan het helemaal niet, 8 = even goed als een mens, 9 = iets beter dan een mens, 10 = duidelijk beter dan een mens."));
   assert.ok(read("nl/rollout/index.html").includes("TAD-uitrol in Europa"));
   assert.ok(read("src/rollout.ts").includes("Rijhulpsysteem (Level 2), geen robotaxi"));
 });
@@ -77,9 +77,9 @@ test("all 38 criteria have Dutch text", () => {
     assert.ok(i18n.CRITERION_NL[id], id);
     assert.equal(i18n.criterionText(id, "x", "nl"), i18n.CRITERION_NL[id]);
   }
-  assert.equal(i18n.CRITERION_NL.c43, "Passende bestuurdersmonitoring");
+  assert.equal(i18n.CRITERION_NL.c43, "Evenwichtige controle van de bestuurder");
   assert.equal(i18n.criterionText("c5", "Deutsch", "de"), "Deutsch");
-  assert.equal(i18n.groupLabel("Gesamtwertungen", "nl"), "Algemene beoordelingen");
+  assert.equal(i18n.groupLabel("Gesamtwertungen", "nl"), "Algemeen oordeel");
 });
 
 test("Dutch pages use Dutch country and region names", () => {
@@ -92,6 +92,20 @@ test("Dutch pages use Dutch country and region names", () => {
   assert.equal(de.regions.find((r) => r.id === "Bayern").nl, "Beieren");
   assert.equal(catalog.regionLabelFor("NL", "nl"), "Provincie");
   assert.equal(catalog.regionLabelFor("DE", "de"), "Bundesland");
+});
+
+test("Dutch copy uses consistent reviewed wording", () => {
+  assert.equal(i18n.ROAD_LABELS.nl.stadt, "Binnen de bebouwde kom");
+  assert.equal(i18n.ROAD_LABELS.nl.land, "Buiten de bebouwde kom");
+  assert.equal(i18n.ROAD_LABELS.nl.autobahn, "Snelweg");
+  assert.equal(i18n.UI.nl.rareBtn, "te weinig getest");
+  assert.ok(i18n.UI.nl.scaleNote2.includes(i18n.UI.nl.rareBtn));
+  assert.equal(i18n.NAV_LABELS.nl.rollout, "Uitrol");
+  assert.equal(catalog.regionDisplayName("LV", "Kurzeme", "nl"), "Koerland");
+  assert.equal(catalog.regionDisplayName("SI", "Upper Carniola", "nl"), "Gorenjska");
+  for (const rel of Object.keys(pages)) {
+    assert.ok(!/Communitybeoordelingen|Double opt-in|te zelden getest/.test(read(rel)), rel);
+  }
 });
 
 test("comments on Dutch pages prefer Dutch, then English, then the original", () => {

@@ -42,28 +42,28 @@ if (root) {
       }
     : lang === "nl"
     ? {
-        statTotal: "Europese landen met goedkeuring",
+        statTotal: "Europese landen waar TAD is goedgekeurd",
         statEu: "EU-lidstaten (+ Zwitserland)",
-        statAsOf: "Gegevens per",
+        statAsOf: "Laatst bijgewerkt",
         mapTitle: "Goedkeuringen voor Tesla Assisted Driving (TAD) in Europa",
-        mapHint: "Beweeg over een land of tik het aan voor details.",
+        mapHint: "Ga met je muis over een land of tik erop voor meer informatie.",
         legendApproved: "TAD goedgekeurd",
         legendOther: "Nog niet goedgekeurd",
-        defaultInfo: "14 Europese landen hebben TAD nationaal goedgekeurd. Kies een land op de kaart voor details.",
-        notApproved: "Nog geen nationale TAD-goedkeuring",
+        defaultInfo: "In 14 Europese landen is TAD landelijk goedgekeurd. Kies een land op de kaart voor meer informatie.",
+        notApproved: "TAD is hier nog niet landelijk goedgekeurd",
         approvedOn: "Goedgekeurd op",
-        tableHeading: "Goedgekeurde landen en data",
+        tableHeading: "Landen en data van goedkeuring",
         colCountry: "Land",
         colDate: "Datum van goedkeuring",
         colAuthority: "Instantie / grondslag",
         colSource: "Bron",
-        euTitle: "Stand van de EU-brede typegoedkeuring",
+        euTitle: "Stand van zaken: typegoedkeuring voor de hele EU",
         euBody:
           "Op " + EU_TCMV_SOURCE.dateNl +
-          " hebben de EU-lidstaten in het Technisch Comité motorvoertuigen (TCMV) gestemd voor een EU-brede typegoedkeuring van Tesla Assisted Driving (TAD). De formele goedkeuring door de Europese Commissie, de publicatie in het Publicatieblad van de EU en de daaropvolgende aanpassing door de RDW moeten nog volgen. Tot die tijd gelden de nationale goedkeuringen van de hierboven genoemde landen.",
+          " hebben de EU-lidstaten in het Technisch Comité Motorvoertuigen (TCMV) vóór een EU-brede typegoedkeuring van Tesla Assisted Driving (TAD) gestemd. De Europese Commissie moet het besluit nog formeel vaststellen en publiceren in het Publicatieblad van de EU, waarna de RDW de goedkeuring nog moet aanpassen. Tot die tijd gelden de landelijke goedkeuringen in de hierboven genoemde landen.",
         l2Title: "Rijhulpsysteem (Level 2), geen robotaxi",
         l2Body:
-          "Tesla Assisted Driving (TAD) is een rijhulpsysteem volgens SAE Level 2. De bestuurder blijft altijd juridisch verantwoordelijk, moet het verkeer voortdurend in de gaten houden en moet direct kunnen ingrijpen. Het is geen zelfrijdend voertuig of robotaxi.",
+          "Tesla Assisted Driving (TAD) is een rijhulpsysteem van SAE Level 2. De bestuurder blijft te allen tijde wettelijk verantwoordelijk, moet het verkeer voortdurend in de gaten houden en moet direct kunnen ingrijpen. Het gaat niet om een autonome auto of een robotaxi.",
       }
     : {
         statTotal: "Europäische Länder mit Genehmigung",
@@ -113,7 +113,7 @@ if (root) {
     const noteHtml = c.note ? '<span class="rollout-note">' + esc(c.note[lang]) + "</span>" : "";
     return (
       "<tr>" +
-      '<td><strong>' + esc(c.name[lang]) + "</strong>" + (c.euMember ? "" : ' <span class="tag-noneu">Non-EU</span>') + "</td>" +
+      '<td><strong>' + esc(c.name[lang]) + "</strong>" + (c.euMember ? "" : ' <span class="tag-noneu">' + (lang === "nl" ? "buiten de EU" : "Non-EU") + '</span>') + "</td>" +
       '<td><time datetime="' + c.approvalDate + '">' + esc(c.dateLabel[lang]) + "</time></td>" +
       "<td>" + esc(c.authority[lang]) + noteHtml + "</td>" +
       '<td><a class="src-link" href="' + esc(c.sourceUrl) + '" target="_blank" rel="noopener noreferrer">' + esc(c.sourceLabel) + " ↗</a></td>" +

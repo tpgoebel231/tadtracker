@@ -49,14 +49,14 @@ export async function mountSummaries(attach: (section: HTMLElement) => void, all
     section.id = "community-summaries";
     section.dataset.version = version;
     section.setAttribute("aria-labelledby", "community-summaries-title");
-    const title = el("h2", "", lang === "en" ? "What the community says" : lang === "nl" ? "Wat de community zegt" : "Was die Community sagt");
+    const title = el("h2", "", lang === "en" ? "What the community says" : lang === "nl" ? "Wat bestuurders zeggen" : "Was die Community sagt");
     title.id = "community-summaries-title";
     section.appendChild(title);
     if (allRegions) {
       section.appendChild(el("p", "community-summaries-note", lang === "en"
         ? "These summaries cover all countries and regions for this version."
         : lang === "nl"
-          ? "Deze samenvattingen gaan over alle landen en regio's voor deze versie."
+          ? "Deze samenvattingen hebben betrekking op alle landen en regio's voor deze versie."
           : "Diese Zusammenfassungen beziehen sich auf alle Länder und Regionen für diese Version."));
     }
     const grid = el("div", "community-summaries-grid", "");

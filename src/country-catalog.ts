@@ -211,7 +211,7 @@ export function countryById(id: string): CatalogCountry | undefined {
 }
 
 export function regionLabelFor(countryId: string, lang: Lang): string {
-  if (!countryId) return lang === "en" ? "Region / State" : lang === "nl" ? "Regio / Provincie" : "Region / Bundesland";
+  if (!countryId) return lang === "en" ? "Region / State" : lang === "nl" ? "Regio / provincie" : "Region / Bundesland";
   if (lang === "nl") return nlRegionLabel(countryId) ?? "Regio";
   return COUNTRY_BY_ID[countryId]?.regionLabel[lang] ?? "Region";
 }
