@@ -60,7 +60,6 @@ export async function mountSummaries(attach: (section: HTMLElement) => void, all
       const article = document.createElement("details");
       article.className = "card community-summary";
       article.dataset.section = item.section;
-      article.open = grid.childElementCount === 0;
       const heading = el("summary", "community-summary-toggle", "");
       heading.appendChild(el("h3", "", summaryLabel(item.section, config, lang, fallback)));
       article.appendChild(heading);
