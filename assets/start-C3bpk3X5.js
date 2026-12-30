@@ -1,0 +1,1 @@
+import{m as r}from"./layout-CcVHcLp_.js";import{a,m,c as o}from"./readiness-BTpIvJMP.js";r("start");const e=document.getElementById("readiness-widget");a(e);e&&m(s=>{const t=e.closest(".hero");t?t.after(s):e.after(s)},!1,o());
