@@ -105,3 +105,14 @@ for (const f of ["", ...readdirSync(assetsDir).map((n) => "assets/" + n)]) {
     assert.ok(!/techtalktobi\.com\/(?:de\/)?privacy/.test(content), rel + ": old privacy link remains");
   }
 }
+
+// German privacy page addresses readers informally, like the rest of the site.
+{
+  const html = readFileSync(join(dist, "datenschutz/index.html"), "utf8");
+  const objectSentence = "Sie speichert deine IP-Adresse nicht in ihrer Datenbank";
+  assert.ok(html.includes(objectSentence), "datenschutz: missing Bewertungsfunktion sentence");
+  const rest = html.replace(objectSentence, "");
+  const formal = rest.match(/(?<![\p{L}])(?:Sie|Ihnen|Ihre?[a-z]*)(?![\p{L}])/gu) || [];
+  assert.deepEqual(formal, [], "datenschutz: formal address remains");
+  assert.ok(html.includes("<h2>Deine Rechte</h2>"), "datenschutz: missing informal rights heading");
+}
