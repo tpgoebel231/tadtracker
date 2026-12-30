@@ -1,8 +1,9 @@
 import { trackEvent } from "./analytics";
 import { currentVersion, initialVersion, rememberVersionInUrl, requestedVersion, updateVersionLinks, versionHint, versionsFromConfig } from "./versions";
 import {
-  countScored, firstUnscored, minScoredFromConfig, minScoredMessage, scoredCounterText, voteErrorText,
+  countScored, firstUnscored, minScoredFromConfig, minScoredMessage, scoredCounterText, voteErrorText, voteSaveText,
 } from "./min-scored";
+import { clearVoteDraft, latestVoteDraft, readVoteDraft, saveVoteDraft, type VoteDraft } from "./vote-draft";
 import {
   DEFAULT_VERSIONS, TAD_COMMENT_MAX, TAD_CRITERIA, TAD_GROUPS, TAD_ROADS,
   apiOrigin, emptyRatings, esc, getOrCreateDeviceId, versionLabel,
@@ -104,6 +105,7 @@ export function mountForm(root) {
 
   root.innerHTML =
     '<div class="stack">' +
+    '<p class="msg-ok" id="draft-restored" role="status" hidden></p>' +
     '<p class="scale-note partial-note" id="partial-note">' + esc(fx.partial(state.minScored)) + "</p>" +
     '<nav class="section-nav form-nav" aria-label="' + esc(fx.navAria) + '"><ul>' +
     '<li><a href="#form-version">' + esc(t.chooseVersion) + "</a></li>" +
@@ -265,10 +267,43 @@ export function mountForm(root) {
       showCode: !$("#recovery-box").hidden,
     });
   }
+  let draftsReady = false;
+  let editedBeforeRestore = false;
+
+  function showDraftRestored(show: boolean) {
+    const el = $("#draft-restored");
+    el.textContent = show ? voteSaveText(lang).restored : "";
+    el.hidden = !show;
+  }
+  function persistDraft() {
+    const recoveryCode = state.recoveryCode && state.recoveredVersion === state.versionId ? state.recoveryCode : "";
+    saveVoteDraft(state.versionId, { ...state, recoveryCode });
+  }
+  function draftForMemory(d: VoteDraft) {
+    const normalized = d.recoveryCode ? normalizeRecoveryCode(d.recoveryCode) : null;
+    const code = normalized ? formatRecoveryCode(normalized) : "";
+    return {
+      ...d,
+      recoveryCode: code,
+      recoveredVersion: code ? d.version : "",
+      showCode: false,
+    };
+  }
+  function restoreDraft(d: VoteDraft) {
+    const value = draftForMemory(d);
+    applyVote({ ...value, version: d.version });
+    state.recoveryCode = value.recoveryCode;
+    state.recoveredVersion = value.recoveredVersion;
+    showDraftRestored(true);
+  }
+
   function switchVersion(next: string) {
     if (next === state.versionId) return;
     saveDraft();
+    const persisted = draftsReady && !drafts.has(next) ? readVoteDraft(next) : null;
+    if (persisted) drafts.set(next, draftForMemory(persisted));
     const draft = drafts.get(next);
+    if (draftsReady) showDraftRestored(Boolean(readVoteDraft(next)));
     state.versionId = next;
     state.recoveryCode = draft?.recoveryCode ?? "";
     state.recoveredVersion = draft?.recoveredVersion ?? "";
@@ -505,7 +540,7 @@ export function mountForm(root) {
     });
   }
 
-  async function retrieve(raw, fromStored = false) {
+  async function retrieve(raw, fromStored = false, preferDraft = false) {
     if (!configLoaded) await configReady;
     if (state.busy || recovering) return false;
     showRecoverStatus("");
@@ -565,6 +600,12 @@ export function mountForm(root) {
         return false;
       }
       applyVote({ ...vote, version: requestedVersion });
+      // Reopening a personal link keeps newer answers whose save failed.
+      const unsaved = preferDraft ? readVoteDraft(requestedVersion) : null;
+      const normalizedDraft = unsaved?.recoveryCode ? normalizeRecoveryCode(unsaved.recoveryCode) : null;
+      const keepDraft = Boolean(unsaved && !editedBeforeRestore && (!unsaved.recoveryCode || normalizedDraft === normalized));
+      if (keepDraft && unsaved) applyVote({ ...unsaved, version: requestedVersion });
+      showDraftRestored(keepDraft);
       state.recoveryCode = code;
       state.recoveredVersion = requestedVersion;
       storeRecoveryCode(requestedVersion, code);
@@ -659,6 +700,7 @@ export function mountForm(root) {
       }
     });
     if (open.length || !state.country || !state.road) {
+      persistDraft();
       showError(lang === "en"
         ? "Please fill in country, region, primary road type and the Yes/No question."
         : "Bitte Land, Region, überwiegend gefahrene Straßen und die Ja/Nein-Frage ausfüllen.");
@@ -666,6 +708,7 @@ export function mountForm(root) {
       return;
     }
     if (countScored(criteriaInOrder, state.ratings) < state.minScored) {
+      persistDraft();
       showMinScoredHint(minScoredMessage(TAD_CRITERIA.length, state.minScored, lang));
       return;
     }
@@ -674,6 +717,7 @@ export function mountForm(root) {
     submit.disabled = true;
     syncVersionLock();
     const submittedVersion = state.versionId;
+    let saved = false;
     try {
       const response = await fetch(apiOrigin() + "/api/tad", {
         method: "POST",
@@ -692,6 +736,9 @@ export function mountForm(root) {
       });
       const body = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(voteErrorText(body, lang, t.saveError, TAD_CRITERIA.length, state.minScored));
+      saved = true;
+      clearVoteDraft(submittedVersion);
+      showDraftRestored(false);
       const voteParams: Record<string, string> = { version: submittedVersion, country: state.country };
       if (state.region) voteParams.region = state.region;
       trackEvent("tad_vote_submitted", voteParams);
@@ -706,6 +753,8 @@ export function mountForm(root) {
         renderStoredCode();
       }
     } catch (err) {
+      // A successful response already cleared the draft; don't recreate it if displaying the result fails.
+      if (!saved) persistDraft();
       showError(err instanceof Error && !(err instanceof TypeError) ? err.message : t.saveError);
       const errEl = $("#form-error");
       const rect = errEl.getBoundingClientRect();
@@ -754,8 +803,51 @@ export function mountForm(root) {
   renderScoredCounter();
   renderStoredCode();
 
+  // Keep a failed-save draft up to date when the visitor changes answers before trying again.
+  ["input", "change", "click"].forEach((type) => root.addEventListener(type, (e) => {
+    const target = e.target as Element | null;
+    if (!target || !target.closest) return;
+    if (target.closest("#tad-recover, #recovery-box, #stored-code, #tad-version")) return;
+    const edited = type === "click"
+      ? Boolean(target.closest("[data-score], [data-rare], [data-road], [data-unsup]"))
+      : Boolean(target.matches("#tad-country, #tad-region, textarea"));
+    if (!edited) return;
+    if (!draftsReady) editedBeforeRestore = true;
+    else if (readVoteDraft(state.versionId)) persistDraft();
+  }));
+
   const initialRecoveryCode = (window as Window & { tadRecoveryUrlCode?: string | null }).tadRecoveryUrlCode;
   const urlCode = initialRecoveryCode ?? new URLSearchParams(location.search).get("code");
+  const hasUrlRecovery = urlCode !== null && Boolean(urlCode.trim());
+  configReady.then(() => {
+    state.versions.forEach((v) => {
+      if (v.id === state.versionId) return;
+      if (drafts.has(v.id) && editedBeforeRestore) return;
+      const d = readVoteDraft(v.id);
+      if (d) drafts.set(v.id, draftForMemory(d));
+    });
+    if (!editedBeforeRestore) {
+      const explicit = state.versions.some((v) => v.id === linkedVersion);
+      let d = readVoteDraft(state.versionId);
+      if (!explicit && !hasUrlRecovery) {
+        d = latestVoteDraft(state.versions.map((v) => v.id)) ?? d;
+      }
+      if (d && state.versions.some((v) => v.id === d.version)) {
+        // The requested version may not be the one the first render started with.
+        if (d.version !== state.versionId) {
+          drafts.delete(d.version);
+          state.versionId = d.version;
+        }
+        restoreDraft(d);
+        $("#recovery-box").hidden = true;
+        updateVersionLinks(state.versionId);
+        renderStoredCode();
+        saveDraft();
+      }
+    }
+    draftsReady = true;
+  });
+
   if (urlCode !== null && urlCode.trim()) {
     openRecover();
     $("#recover-code").value = urlCode.trim();
@@ -766,7 +858,7 @@ export function mountForm(root) {
           : "Diese Softwareversion ist nicht verfügbar. Bitte wähle die Softwareversion zu deinem Code.");
         return false;
       }
-      return retrieve(urlCode);
+      return retrieve(urlCode, false, true);
     }).then((ok) => {
       if (ok) scrollToField("tad-recover");
     });
