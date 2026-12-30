@@ -1,55 +1,56 @@
 /**
  * Display of machine-translated comments.
- * GET op=comments adds optional `lang` (ISO 639-1 of the original) and `tr: { de, en }`
+ * GET op=comments adds optional `lang` (ISO 639-1 of the original) and `tr: { de, en, nl? }`
  * when a stored translation matches the current comment text.
  */
 import type { Lang } from "./i18n";
 
-type Names = Record<string, { de: string; en: string }>;
+type Names = Record<string, { de: string; en: string; nl: string }>;
 
 // German names are given in the dative form used after "aus dem".
 const LANGUAGE_NAMES: Names = {
-  de: { de: "Deutschen", en: "German" },
-  en: { de: "Englischen", en: "English" },
-  cs: { de: "Tschechischen", en: "Czech" },
-  sk: { de: "Slowakischen", en: "Slovak" },
-  nl: { de: "Niederländischen", en: "Dutch" },
-  fr: { de: "Französischen", en: "French" },
-  it: { de: "Italienischen", en: "Italian" },
-  pl: { de: "Polnischen", en: "Polish" },
-  es: { de: "Spanischen", en: "Spanish" },
-  pt: { de: "Portugiesischen", en: "Portuguese" },
-  da: { de: "Dänischen", en: "Danish" },
-  sv: { de: "Schwedischen", en: "Swedish" },
-  no: { de: "Norwegischen", en: "Norwegian" },
-  nb: { de: "Norwegischen", en: "Norwegian" },
-  fi: { de: "Finnischen", en: "Finnish" },
-  hu: { de: "Ungarischen", en: "Hungarian" },
-  sl: { de: "Slowenischen", en: "Slovenian" },
-  hr: { de: "Kroatischen", en: "Croatian" },
-  ro: { de: "Rumänischen", en: "Romanian" },
-  bg: { de: "Bulgarischen", en: "Bulgarian" },
-  et: { de: "Estnischen", en: "Estonian" },
-  lv: { de: "Lettischen", en: "Latvian" },
-  lt: { de: "Litauischen", en: "Lithuanian" },
-  el: { de: "Griechischen", en: "Greek" },
-  ga: { de: "Irischen", en: "Irish" },
-  lb: { de: "Luxemburgischen", en: "Luxembourgish" },
-  tr: { de: "Türkischen", en: "Turkish" },
-  ru: { de: "Russischen", en: "Russian" },
-  uk: { de: "Ukrainischen", en: "Ukrainian" },
+  de: { de: "Deutschen", en: "German", nl: "Duits" },
+  en: { de: "Englischen", en: "English", nl: "Engels" },
+  cs: { de: "Tschechischen", en: "Czech", nl: "Tsjechisch" },
+  sk: { de: "Slowakischen", en: "Slovak", nl: "Slowaaks" },
+  nl: { de: "Niederländischen", en: "Dutch", nl: "Nederlands" },
+  fr: { de: "Französischen", en: "French", nl: "Frans" },
+  it: { de: "Italienischen", en: "Italian", nl: "Italiaans" },
+  pl: { de: "Polnischen", en: "Polish", nl: "Pools" },
+  es: { de: "Spanischen", en: "Spanish", nl: "Spaans" },
+  pt: { de: "Portugiesischen", en: "Portuguese", nl: "Portugees" },
+  da: { de: "Dänischen", en: "Danish", nl: "Deens" },
+  sv: { de: "Schwedischen", en: "Swedish", nl: "Zweeds" },
+  no: { de: "Norwegischen", en: "Norwegian", nl: "Noors" },
+  nb: { de: "Norwegischen", en: "Norwegian", nl: "Noors" },
+  fi: { de: "Finnischen", en: "Finnish", nl: "Fins" },
+  hu: { de: "Ungarischen", en: "Hungarian", nl: "Hongaars" },
+  sl: { de: "Slowenischen", en: "Slovenian", nl: "Sloveens" },
+  hr: { de: "Kroatischen", en: "Croatian", nl: "Kroatisch" },
+  ro: { de: "Rumänischen", en: "Romanian", nl: "Roemeens" },
+  bg: { de: "Bulgarischen", en: "Bulgarian", nl: "Bulgaars" },
+  et: { de: "Estnischen", en: "Estonian", nl: "Ests" },
+  lv: { de: "Lettischen", en: "Latvian", nl: "Lets" },
+  lt: { de: "Litauischen", en: "Lithuanian", nl: "Litouws" },
+  el: { de: "Griechischen", en: "Greek", nl: "Grieks" },
+  ga: { de: "Irischen", en: "Irish", nl: "Iers" },
+  lb: { de: "Luxemburgischen", en: "Luxembourgish", nl: "Luxemburgs" },
+  tr: { de: "Türkischen", en: "Turkish", nl: "Turks" },
+  ru: { de: "Russischen", en: "Russian", nl: "Russisch" },
+  uk: { de: "Ukrainischen", en: "Ukrainian", nl: "Oekraïens" },
 };
 
 export function languageName(code: string, pageLang: Lang): string {
   const entry = LANGUAGE_NAMES[String(code || "").toLowerCase()];
   if (entry) return entry[pageLang];
-  return pageLang === "en" ? "another language" : "einer anderen Sprache";
+  if (pageLang === "en") return "another language";
+  return pageLang === "nl" ? "een andere taal" : "einer anderen Sprache";
 }
 
 export type CommentLike = {
   comment: string;
   lang?: string;
-  tr?: { de?: string; en?: string };
+  tr?: { de?: string; en?: string; nl?: string };
 };
 
 export type CommentView = {
@@ -61,23 +62,51 @@ export type CommentView = {
   showTranslation: string;
 };
 
+const LABELS: Record<Lang, { note: (name: string) => string; showOriginal: string; showTranslation: string }> = {
+  de: {
+    note: (name) => `Automatisch übersetzt aus dem ${name}.`,
+    showOriginal: "Original anzeigen",
+    showTranslation: "Übersetzung anzeigen",
+  },
+  en: {
+    note: (name) => `Automatically translated from ${name}.`,
+    showOriginal: "Show original",
+    showTranslation: "Show translation",
+  },
+  nl: {
+    note: (name) => `Automatisch vertaald uit het ${name}.`,
+    showOriginal: "Origineel tonen",
+    showTranslation: "Vertaling tonen",
+  },
+};
+
+function usable(value: unknown): value is string {
+  return typeof value === "string" && Boolean(value.trim());
+}
+
 /** Decide what to show for one comment on a page in pageLang. */
 export function commentView(c: CommentLike, pageLang: Lang): CommentView {
   const original = typeof c.comment === "string" ? c.comment : "";
   const srcLang = typeof c.lang === "string" ? c.lang.toLowerCase() : "";
-  const tr = c.tr && typeof c.tr === "object" ? c.tr[pageLang] : undefined;
-  const translated = Boolean(srcLang && srcLang !== pageLang && typeof tr === "string" && tr.trim());
+  const trs = c.tr && typeof c.tr === "object" ? c.tr : {};
+  let tr: string | undefined = trs[pageLang];
+  // Dutch pages fall back to the English translation while no Dutch translation is stored yet.
+  if (pageLang === "nl" && !usable(tr) && srcLang !== "en" && usable(trs.en)) {
+    tr = trs.en;
+  }
+  const translated = Boolean(srcLang && srcLang !== pageLang && usable(tr) && tr !== original);
   if (!translated) {
     return { translated: false, text: original, original, note: "", showOriginal: "", showTranslation: "" };
   }
+  const labels = LABELS[pageLang];
   const name = languageName(srcLang, pageLang);
   return {
     translated: true,
     text: tr as string,
     original,
-    note: pageLang === "en" ? `Automatically translated from ${name}.` : `Automatisch übersetzt aus dem ${name}.`,
-    showOriginal: pageLang === "en" ? "Show original" : "Original anzeigen",
-    showTranslation: pageLang === "en" ? "Show translation" : "Übersetzung anzeigen",
+    note: labels.note(name),
+    showOriginal: labels.showOriginal,
+    showTranslation: labels.showTranslation,
   };
 }
 

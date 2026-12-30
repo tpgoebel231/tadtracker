@@ -6,7 +6,7 @@ import {
   applyConfigCatalog, countryById, findCountryForRegion, regionDisplayName, regionLabelFor, sortedCountries,
 } from "./country-catalog";
 import {
-  ROAD_LABELS, UI, criterionText, getLang, groupLabel,
+  ROAD_LABELS, UI, criterionText, getLang, groupLabel, usesDecimalComma,
 } from "./i18n";
 import { getReadinessVerdict } from "./readiness";
 import { commentCountFor, parseCommentCounts } from "./comment-counts";
@@ -32,26 +32,29 @@ function barClass(mean) {
 export function mountResults(root) {
   const lang = getLang();
   const t = UI[lang];
-  const generalLabel = lang === "en" ? "General comments" : "Allgemeine Kommentare";
+  const generalLabel = lang === "en" ? "General comments" : lang === "nl" ? "Algemene opmerkingen" : "Allgemeine Kommentare";
   const generalSubtitle = lang === "en"
     ? "General community comments on this version"
-    : "Allgemeine Kommentare der Community zu dieser Version";
+    : lang === "nl"
+      ? "Algemene opmerkingen van de community over deze versie"
+      : "Allgemeine Kommentare der Community zu dieser Version";
   const en = lang === "en";
+  const nl = lang === "nl";
   const txt = {
-    jump: en ? "↓ To the ratings" : "↓ Zu den Bewertungen",
-    ratings: en ? "Ratings" : "Bewertungen",
-    summary: en ? "Summary" : "Zusammenfassung",
-    comments: en ? "Comments" : "Kommentare",
-    navAria: en ? "On this page" : "Auf dieser Seite",
+    jump: en ? "↓ To the ratings" : nl ? "↓ Naar de beoordelingen" : "↓ Zu den Bewertungen",
+    ratings: en ? "Ratings" : nl ? "Beoordelingen" : "Bewertungen",
+    summary: en ? "Summary" : nl ? "Samenvatting" : "Zusammenfassung",
+    comments: en ? "Comments" : nl ? "Opmerkingen" : "Kommentare",
+    navAria: en ? "On this page" : nl ? "Op deze pagina" : "Auf dieser Seite",
     filter: en ? "Filters" : "Filter",
-    road: en ? "Road type" : "Straßentyp",
-    unsup: en ? "READY FOR UNSUPERVISED?" : "Bereit für Unsupervised?",
-    scale: (en ? "How to read the scale: " : "So ist die Skala zu lesen: ") + t.scaleNote1.replace(/^[^:]+:\s*/, ""),
-    rate: en ? "Rate now" : "Jetzt bewerten",
-    rateHref: en ? "../rate/" : "../bewerten/",
-    loading: en ? "Loading ratings..." : "Bewertungen werden geladen...",
+    road: en ? "Road type" : nl ? "Wegtype" : "Straßentyp",
+    unsup: en ? "READY FOR UNSUPERVISED?" : nl ? "Klaar voor Unsupervised?" : "Bereit für Unsupervised?",
+    scale: (en ? "How to read the scale: " : nl ? "Zo lees je de schaal: " : "So ist die Skala zu lesen: ") + t.scaleNote1.replace(/^[^:]+:\s*/, ""),
+    rate: en ? "Rate now" : nl ? "Nu beoordelen" : "Jetzt bewerten",
+    rateHref: en ? "../rate/" : nl ? "../beoordelen/" : "../bewerten/",
+    loading: en ? "Loading ratings..." : nl ? "Beoordelingen worden geladen..." : "Bewertungen werden geladen...",
   };
-  const dec = (n: number) => en ? Number(n).toFixed(1) : fmt(n);
+  const dec = (n: number) => usesDecimalComma(lang) ? fmt(n) : Number(n).toFixed(1);
 
   const state = { versions: DEFAULT_VERSIONS, version: DEFAULT_VERSIONS[0].id, country: "", region: "", road: "" };
 
@@ -268,7 +271,7 @@ export function mountResults(root) {
       ++token;
     }
     document.querySelectorAll<HTMLDialogElement>("dialog.cmt").forEach((d) => { d.close(); d.remove(); });
-    $("#results-body").innerHTML = '<p class="count">' + (lang === "en" ? "Loading ratings..." : "Bewertungen werden geladen...") + "</p>";
+    $("#results-body").innerHTML = '<p class="count">' + txt.loading + "</p>";
     if (configLoaded) load();
   }
 

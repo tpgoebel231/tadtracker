@@ -63,7 +63,7 @@ test("results dialog renders comments through the translation helper", () => {
 test("privacy pages mention the one-time translation by Google", () => {
   const de = read("datenschutz/index.html");
   const en = read("en/privacy/index.html");
-  assert.ok(de.includes("jeder Kommentar einmal an Google (Gemini API) gesendet, um ihn maschinell ins Deutsche und Englische zu übersetzen, und die Übersetzungen werden zusammen mit dem Kommentar gespeichert."));
-  assert.ok(en.includes("each comment is sent once to Google (Gemini API) to be machine translated into German and English, and the translations are stored with the comment."));
+  assert.ok(de.includes("jeder Kommentar einmal an Google (Gemini API) gesendet, um ihn maschinell ins Deutsche, Englische und Niederländische zu übersetzen, und die Übersetzungen werden zusammen mit dem Kommentar gespeichert."));
+  assert.ok(en.includes("each comment is sent once to Google (Gemini API) to be machine translated into German, English and Dutch, and the translations are stored with the comment."));
   for (const html of [de, en]) assert.ok(!/[\u2013\u2014]/.test(html));
 });

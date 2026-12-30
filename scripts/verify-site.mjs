@@ -16,6 +16,12 @@ const htmlFiles = [
   "en/about/index.html",
   "datenschutz/index.html",
   "en/privacy/index.html",
+  "nl/index.html",
+  "nl/beoordelen/index.html",
+  "nl/beoordelingen/index.html",
+  "nl/rollout/index.html",
+  "nl/over/index.html",
+  "nl/privacy/index.html",
 ];
 
 for (const rel of htmlFiles) {
@@ -23,6 +29,7 @@ for (const rel of htmlFiles) {
   assert.ok(html.includes('rel="canonical"'), rel + ": missing canonical");
   assert.ok(html.includes('hreflang="de"'), rel + ": missing hreflang=de");
   assert.ok(html.includes('hreflang="en"'), rel + ": missing hreflang=en");
+  assert.ok(html.includes('hreflang="nl"'), rel + ": missing hreflang=nl");
   assert.ok(html.includes('hreflang="x-default"'), rel + ": missing hreflang=x-default");
   assert.ok(html.includes("G-J5PPHY5586"), rel + ": missing GA4 tag");
   assert.ok(!/[\u2013\u2014]/.test(html), rel + ": contains em or en dash!");
@@ -58,7 +65,7 @@ for (const rel of ["ueber/index.html", "en/about/index.html"]) {
 // Verify language-specific OG/Twitter images on all 12 pages
 for (const rel of htmlFiles) {
   const html = readFileSync(join(dist, rel), "utf8");
-  const isEn = rel.startsWith("en/");
+  const isEn = rel.startsWith("en/") || rel.startsWith("nl/");
   const expectedOg = isEn ? "https://tadtracker.org/og-en.png" : "https://tadtracker.org/og.png";
   assert.ok(html.includes('property="og:image" content="' + expectedOg + '"'), rel + ": wrong og:image");
   assert.ok(html.includes('name="twitter:image" content="' + expectedOg + '"'), rel + ": wrong twitter:image");
@@ -89,9 +96,9 @@ for (const url of ["https://tadtracker.org/datenschutz/", "https://tadtracker.or
 for (const rel of htmlFiles) {
   const html = readFileSync(join(dist, rel), "utf8");
   const pageUrl = new URL("https://tadtracker.org/" + rel);
-  const privacyLinks = [...html.matchAll(/<a\b[^>]*href="([^"]+)"[^>]*>(?:Datenschutz|Privacy policy|privacy policy|Privacy)<\/a>/g)].map((m) => m[1]);
+  const privacyLinks = [...html.matchAll(/<a\b[^>]*href="([^"]+)"[^>]*>(?:Datenschutz|Privacy policy|privacy policy|Privacy|privacyverklaring)<\/a>/g)].map((m) => m[1]);
   for (const href of privacyLinks) {
-    const expected = rel.startsWith("en/") ? "https://tadtracker.org/en/privacy/" : "https://tadtracker.org/datenschutz/";
+    const expected = rel.startsWith("en/") ? "https://tadtracker.org/en/privacy/" : rel.startsWith("nl/") ? "https://tadtracker.org/nl/privacy/" : "https://tadtracker.org/datenschutz/";
     assert.equal(new URL(href, pageUrl).href, expected, rel + ": privacy link " + href);
   }
   if (html.includes('id="consent-banner"')) {

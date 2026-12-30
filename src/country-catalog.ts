@@ -1,6 +1,7 @@
 import type { Lang } from "./i18n";
 import { APPROVED_COUNTRIES, COUNTRY_BY_ID } from "./countries-data";
 import { EUROPE_COUNTRY_NAME, EUROPE_REGION_NAMES } from "./europe-names";
+import { nlCountryName, nlRegionLabel, nlRegionName } from "./nl-names";
 
 /**
  * Country and region list for the rating and results pages.
@@ -24,11 +25,12 @@ export interface CatalogRegion {
   id: string;
   de: string;
   en: string;
+  nl: string;
 }
 
 export interface CatalogCountry {
   id: string;
-  name: { de: string; en: string };
+  name: { de: string; en: string; nl: string };
   regions: CatalogRegion[];
 }
 
@@ -47,8 +49,10 @@ function pair(v: unknown): Partial<Record<Lang, string>> {
   const out: Partial<Record<Lang, string>> = {};
   const de = str(v.de);
   const en = str(v.en);
+  const nl = str(v.nl);
   if (de) out.de = de;
   if (en) out.en = en;
+  if (nl) out.nl = nl;
   return out;
 }
 
@@ -58,26 +62,30 @@ function configNames(entry: unknown): Partial<Record<Lang, string>> {
   const out: Partial<Record<Lang, string>> = { ...pair(entry.names), ...pair(entry.labels), ...pair(entry.name) };
   const de = str(entry.de);
   const en = str(entry.en);
+  const nl = str(entry.nl);
   if (de) out.de = de;
   if (en) out.en = en;
+  if (nl) out.nl = nl;
   if (isRec(entry.name)) return out;
   return out;
 }
 
 function localCountryName(id: string, lang: Lang): string | undefined {
+  if (lang === "nl") return nlCountryName(id) ?? COUNTRY_BY_ID[id]?.name.en ?? EUROPE_COUNTRY_NAME[id]?.en;
   return COUNTRY_BY_ID[id]?.name[lang] ?? EUROPE_COUNTRY_NAME[id]?.[lang];
 }
 
 function localRegionName(countryId: string, regionId: string, lang: Lang): string | undefined {
   const r = COUNTRY_BY_ID[countryId]?.regions.find((x) => x.id === regionId);
+  if (lang === "nl") return nlRegionName(countryId, regionId) ?? (r ? r.en : EUROPE_REGION_NAMES[countryId]?.[regionId]?.en);
   return r ? r[lang] : EUROPE_REGION_NAMES[countryId]?.[regionId]?.[lang];
 }
 
 function fallbackCatalog(): CatalogCountry[] {
   return APPROVED_COUNTRIES.map((c) => ({
     id: c.id,
-    name: { de: c.name.de, en: c.name.en },
-    regions: c.regions.map((r) => ({ id: r.id, de: r.de, en: r.en })),
+    name: { de: c.name.de, en: c.name.en, nl: nlCountryName(c.id) ?? c.name.en },
+    regions: c.regions.map((r) => ({ id: r.id, de: r.de, en: r.en, nl: nlRegionName(c.id, r.id) ?? r.en })),
   }));
 }
 
@@ -151,6 +159,7 @@ export function parseConfigCatalog(config: unknown): CatalogCountry[] | null {
     const name = {
       de: names.de ?? localCountryName(id, "de") ?? label ?? id,
       en: names.en ?? localCountryName(id, "en") ?? id,
+      nl: names.nl ?? localCountryName(id, "nl") ?? id,
     };
 
     let regionEntries: unknown[] | null = null;
@@ -170,11 +179,12 @@ export function parseConfigCatalog(config: unknown): CatalogCountry[] | null {
           id: parsed.id,
           de: parsed.names.de ?? localRegionName(id, parsed.id, "de") ?? parsed.id,
           en: parsed.names.en ?? localRegionName(id, parsed.id, "en") ?? parsed.id,
+          nl: parsed.names.nl ?? localRegionName(id, parsed.id, "nl") ?? parsed.id,
         });
       }
     } else {
       // Config lists the country but no regions for it: use the local list if we have one.
-      regions = (COUNTRY_BY_ID[id]?.regions ?? []).map((r) => ({ id: r.id, de: r.de, en: r.en }));
+      regions = (COUNTRY_BY_ID[id]?.regions ?? []).map((r) => ({ id: r.id, de: r.de, en: r.en, nl: nlRegionName(id, r.id) ?? r.en }));
     }
 
     out.push({ id, name, regions });
@@ -201,7 +211,8 @@ export function countryById(id: string): CatalogCountry | undefined {
 }
 
 export function regionLabelFor(countryId: string, lang: Lang): string {
-  if (!countryId) return lang === "en" ? "Region / State" : "Region / Bundesland";
+  if (!countryId) return lang === "en" ? "Region / State" : lang === "nl" ? "Regio / Provincie" : "Region / Bundesland";
+  if (lang === "nl") return nlRegionLabel(countryId) ?? "Regio";
   return COUNTRY_BY_ID[countryId]?.regionLabel[lang] ?? "Region";
 }
 

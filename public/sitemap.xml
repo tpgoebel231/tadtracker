@@ -5,6 +5,7 @@
     <lastmod>2026-12-29</lastmod>
     <xhtml:link rel="alternate" hreflang="de" href="https://tadtracker.org/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://tadtracker.org/en/"/>
+    <xhtml:link rel="alternate" hreflang="nl" href="https://tadtracker.org/nl/"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://tadtracker.org/"/>
   </url>
   <url>
@@ -12,6 +13,7 @@
     <lastmod>2026-12-29</lastmod>
     <xhtml:link rel="alternate" hreflang="de" href="https://tadtracker.org/bewerten/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://tadtracker.org/en/rate/"/>
+    <xhtml:link rel="alternate" hreflang="nl" href="https://tadtracker.org/nl/beoordelen/"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://tadtracker.org/bewerten/"/>
   </url>
   <url>
@@ -19,6 +21,7 @@
     <lastmod>2026-12-29</lastmod>
     <xhtml:link rel="alternate" hreflang="de" href="https://tadtracker.org/bewertungen/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://tadtracker.org/en/ratings/"/>
+    <xhtml:link rel="alternate" hreflang="nl" href="https://tadtracker.org/nl/beoordelingen/"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://tadtracker.org/bewertungen/"/>
   </url>
   <url>
@@ -26,6 +29,7 @@
     <lastmod>2026-12-29</lastmod>
     <xhtml:link rel="alternate" hreflang="de" href="https://tadtracker.org/rollout/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://tadtracker.org/en/rollout/"/>
+    <xhtml:link rel="alternate" hreflang="nl" href="https://tadtracker.org/nl/rollout/"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://tadtracker.org/rollout/"/>
   </url>
   <url>
@@ -33,6 +37,7 @@
     <lastmod>2026-12-29</lastmod>
     <xhtml:link rel="alternate" hreflang="de" href="https://tadtracker.org/ueber/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://tadtracker.org/en/about/"/>
+    <xhtml:link rel="alternate" hreflang="nl" href="https://tadtracker.org/nl/over/"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://tadtracker.org/ueber/"/>
   </url>
   <url>
@@ -40,6 +45,7 @@
     <lastmod>2026-12-29</lastmod>
     <xhtml:link rel="alternate" hreflang="de" href="https://tadtracker.org/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://tadtracker.org/en/"/>
+    <xhtml:link rel="alternate" hreflang="nl" href="https://tadtracker.org/nl/"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://tadtracker.org/"/>
   </url>
   <url>
@@ -47,6 +53,7 @@
     <lastmod>2026-12-29</lastmod>
     <xhtml:link rel="alternate" hreflang="de" href="https://tadtracker.org/bewerten/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://tadtracker.org/en/rate/"/>
+    <xhtml:link rel="alternate" hreflang="nl" href="https://tadtracker.org/nl/beoordelen/"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://tadtracker.org/bewerten/"/>
   </url>
   <url>
@@ -54,6 +61,7 @@
     <lastmod>2026-12-29</lastmod>
     <xhtml:link rel="alternate" hreflang="de" href="https://tadtracker.org/bewertungen/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://tadtracker.org/en/ratings/"/>
+    <xhtml:link rel="alternate" hreflang="nl" href="https://tadtracker.org/nl/beoordelingen/"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://tadtracker.org/bewertungen/"/>
   </url>
   <url>
@@ -61,6 +69,7 @@
     <lastmod>2026-12-29</lastmod>
     <xhtml:link rel="alternate" hreflang="de" href="https://tadtracker.org/rollout/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://tadtracker.org/en/rollout/"/>
+    <xhtml:link rel="alternate" hreflang="nl" href="https://tadtracker.org/nl/rollout/"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://tadtracker.org/rollout/"/>
   </url>
   <url>
@@ -68,6 +77,7 @@
     <lastmod>2026-12-29</lastmod>
     <xhtml:link rel="alternate" hreflang="de" href="https://tadtracker.org/ueber/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://tadtracker.org/en/about/"/>
+    <xhtml:link rel="alternate" hreflang="nl" href="https://tadtracker.org/nl/over/"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://tadtracker.org/ueber/"/>
   </url>
   <url>
@@ -75,6 +85,7 @@
     <lastmod>2026-12-29</lastmod>
     <xhtml:link rel="alternate" hreflang="de" href="https://tadtracker.org/datenschutz/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://tadtracker.org/en/privacy/"/>
+    <xhtml:link rel="alternate" hreflang="nl" href="https://tadtracker.org/nl/privacy/"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://tadtracker.org/datenschutz/"/>
   </url>
   <url>
@@ -82,6 +93,55 @@
     <lastmod>2026-12-29</lastmod>
     <xhtml:link rel="alternate" hreflang="de" href="https://tadtracker.org/datenschutz/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://tadtracker.org/en/privacy/"/>
+    <xhtml:link rel="alternate" hreflang="nl" href="https://tadtracker.org/nl/privacy/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://tadtracker.org/datenschutz/"/>
+  </url>
+  <url>
+    <loc>https://tadtracker.org/nl/</loc>
+    <lastmod>2026-12-30</lastmod>
+    <xhtml:link rel="alternate" hreflang="de" href="https://tadtracker.org/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://tadtracker.org/en/"/>
+    <xhtml:link rel="alternate" hreflang="nl" href="https://tadtracker.org/nl/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://tadtracker.org/"/>
+  </url>
+  <url>
+    <loc>https://tadtracker.org/nl/beoordelen/</loc>
+    <lastmod>2026-12-30</lastmod>
+    <xhtml:link rel="alternate" hreflang="de" href="https://tadtracker.org/bewerten/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://tadtracker.org/en/rate/"/>
+    <xhtml:link rel="alternate" hreflang="nl" href="https://tadtracker.org/nl/beoordelen/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://tadtracker.org/bewerten/"/>
+  </url>
+  <url>
+    <loc>https://tadtracker.org/nl/beoordelingen/</loc>
+    <lastmod>2026-12-30</lastmod>
+    <xhtml:link rel="alternate" hreflang="de" href="https://tadtracker.org/bewertungen/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://tadtracker.org/en/ratings/"/>
+    <xhtml:link rel="alternate" hreflang="nl" href="https://tadtracker.org/nl/beoordelingen/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://tadtracker.org/bewertungen/"/>
+  </url>
+  <url>
+    <loc>https://tadtracker.org/nl/rollout/</loc>
+    <lastmod>2026-12-30</lastmod>
+    <xhtml:link rel="alternate" hreflang="de" href="https://tadtracker.org/rollout/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://tadtracker.org/en/rollout/"/>
+    <xhtml:link rel="alternate" hreflang="nl" href="https://tadtracker.org/nl/rollout/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://tadtracker.org/rollout/"/>
+  </url>
+  <url>
+    <loc>https://tadtracker.org/nl/over/</loc>
+    <lastmod>2026-12-30</lastmod>
+    <xhtml:link rel="alternate" hreflang="de" href="https://tadtracker.org/ueber/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://tadtracker.org/en/about/"/>
+    <xhtml:link rel="alternate" hreflang="nl" href="https://tadtracker.org/nl/over/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://tadtracker.org/ueber/"/>
+  </url>
+  <url>
+    <loc>https://tadtracker.org/nl/privacy/</loc>
+    <lastmod>2026-12-30</lastmod>
+    <xhtml:link rel="alternate" hreflang="de" href="https://tadtracker.org/datenschutz/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://tadtracker.org/en/privacy/"/>
+    <xhtml:link rel="alternate" hreflang="nl" href="https://tadtracker.org/nl/privacy/"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://tadtracker.org/datenschutz/"/>
   </url>
 </urlset>
