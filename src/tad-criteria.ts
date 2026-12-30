@@ -265,5 +265,12 @@ export const TAD_CRITERIA: TadCriterion[] = [
     "group": "Gesamtwertungen",
     "text": "Fahren bei Nacht",
     "rare": false
+  },
+  {
+    "id": "c43",
+    "row": 43,
+    "group": "Gesamtwertungen",
+    "text": "Angemessene Fahrerüberwachung",
+    "rare": false
   }
 ];

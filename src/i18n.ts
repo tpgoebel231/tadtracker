@@ -113,6 +113,7 @@ export const CRITERION_EN: Record<string, string> = {
   c40: "Trips without necessary interventions",
   c41: "Driving in rain",
   c42: "Driving at night",
+  c43: "Appropriate driver monitoring",
 };
 
 export function criterionText(id: string, deText: string, lang: Lang): string {
