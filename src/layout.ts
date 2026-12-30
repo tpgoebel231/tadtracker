@@ -1,4 +1,5 @@
 import { mountConsent } from "./analytics";
+import { THEME_TOGGLE_HTML, mountTheme } from "./theme";
 import {
   FLAG_DE_SVG, FLAG_UK_SVG, NAV_LABELS, PAGE_PATHS, type PageId, UI, getLang,
 } from "./i18n";
@@ -37,6 +38,7 @@ export function mountLayout(page: PageId) {
     '<a class="logo" href="' + homeHref + '" aria-label="' + t.logoAria + '"><span class="mark">' + MARK + '</span><span>TAD <span class="t">Tracker</span></span></a>' +
     '<div class="nav-right">' +
     langSwitcher +
+    THEME_TOGGLE_HTML +
     '<button class="menu-btn" type="button" aria-expanded="false" aria-controls="site-tabs" aria-label="' + t.menuAria + '">☰</button>' +
     "</div>" +
     '<ul class="tabs" id="site-tabs">' +
@@ -45,6 +47,7 @@ export function mountLayout(page: PageId) {
     ).join("") +
     "</ul></div>";
 
+  mountTheme(header);
   const btn = header.querySelector<HTMLButtonElement>(".menu-btn")!;
   const tabs = header.querySelector<HTMLElement>(".tabs")!;
   btn.addEventListener("click", () => {
