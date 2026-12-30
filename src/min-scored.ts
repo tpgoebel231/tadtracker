@@ -62,11 +62,37 @@ const EN_MESSAGES: Record<string, string> = {
 const SAME_EN = EN_MESSAGES["Bitte nicht bei jedem Kriterium dieselbe Note vergeben. Die Stimme wurde nicht gespeichert."];
 const OUTLIER_EN = EN_MESSAGES["Diese Bewertung weicht in mehreren Kriterien stark vom bisherigen Mittelwert ab und wurde nicht gespeichert. Bitte prüfe deine Noten."];
 
+/** Localized texts for vote rate limits and restored drafts, including Dutch for the /nl/ pages. */
+export const VOTE_SAVE_TEXT: Record<"de" | "en" | "nl", { network: string; device: string; restored: string }> = {
+  de: {
+    network: "Deine Bewertung wurde nicht gespeichert, weil über diese Internetverbindung gerade viele Bewertungen eingegangen sind. Viele Menschen teilen sich unterwegs eine Verbindung. Bitte versuch es später noch einmal oder wechsle von mobilen Daten zu WLAN.",
+    device: "Du hast in kurzer Zeit sehr oft gespeichert. Bitte warte ein paar Minuten und versuch es dann noch einmal.",
+    restored: "Deine Eingaben von vorhin sind wiederhergestellt.",
+  },
+  en: {
+    network: "Your rating was not saved because many ratings were recently sent over this internet connection. Many people share the same connection when using mobile networks. Please try again later or switch from mobile data to Wi-Fi.",
+    device: "You saved very often in a short time. Please wait a few minutes and then try again.",
+    restored: "Your earlier answers were restored.",
+  },
+  nl: {
+    network: "Je beoordeling is niet opgeslagen, omdat er via deze internetverbinding net veel beoordelingen zijn binnengekomen. Onderweg delen veel mensen dezelfde verbinding. Probeer het later opnieuw of schakel over van mobiele data naar wifi.",
+    device: "Je hebt in korte tijd heel vaak opgeslagen. Wacht een paar minuten en probeer het dan opnieuw.",
+    restored: "Je eerdere antwoorden zijn hersteld.",
+  },
+};
+
+export function voteSaveText(lang: string) {
+  return lang === "nl" ? VOTE_SAVE_TEXT.nl : lang === "en" ? VOTE_SAVE_TEXT.en : VOTE_SAVE_TEXT.de;
+}
+
 /** Translate backend vote errors for the English page. Unknown messages are still shown. */
 export function voteErrorText(body: any, lang: string, fallback: string, total: number, min: number): string {
   const message = body && typeof body.message === "string" ? body.message.trim() : "";
   const codes = [body?.code, body?.error, body?.reason].filter((c) => typeof c === "string").map((c: string) => c.toLowerCase());
   const code = codes.join(" ");
+  // Map by backend code; older generic 429 responses keep their existing message below.
+  if (codes.includes("vote_rate_limited_device")) return voteSaveText(lang).device;
+  if (codes.includes("vote_rate_limited_network")) return voteSaveText(lang).network;
   if (lang !== "en") return message || fallback;
   if (message && EN_MESSAGES[message]) return EN_MESSAGES[message];
   const comment = message.match(/^Kommentare dürfen höchstens (\d+) Zeichen haben\.$/);
