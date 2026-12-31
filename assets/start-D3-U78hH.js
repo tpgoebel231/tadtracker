@@ -1,0 +1,1 @@
+import{m as t}from"./layout-BEcd87Js.js";import{a as s,m as a,c as r}from"./readiness-UDsl_6OY.js";t("start");const e=document.getElementById("readiness-widget");s(e);e&&a(m=>{document.getElementById("home-summaries-loading")?.remove();const o=e.closest(".hero");o?o.after(m):e.after(m)},!1,r()).finally(()=>{document.getElementById("home-summaries-loading")?.remove()});
