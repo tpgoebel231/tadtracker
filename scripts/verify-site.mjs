@@ -75,8 +75,8 @@ console.log("All " + htmlFiles.length + " pages + JS bundles passed verification
 
 // Privacy policy pages and links
 const privacyPages = {
-  de: { rel: "datenschutz/index.html", other: "en/privacy/", dates: "Stand: 29. Dezember 2026" },
-  en: { rel: "en/privacy/index.html", other: "datenschutz/", dates: "Last updated: December 29, 2026" },
+  de: { rel: "datenschutz/index.html", other: "en/privacy/", dates: "Stand: 30. Dezember 2026" },
+  en: { rel: "en/privacy/index.html", other: "datenschutz/", dates: "Last updated: December 30, 2026" },
 };
 for (const [lang, own] of Object.entries(privacyPages)) {
   const html = readFileSync(join(dist, own.rel), "utf8");
@@ -116,8 +116,8 @@ for (const f of ["", ...readdirSync(assetsDir).map((n) => "assets/" + n)]) {
 // German privacy page addresses readers informally, like the rest of the site.
 {
   const html = readFileSync(join(dist, "datenschutz/index.html"), "utf8");
-  const objectSentence = "Sie speichert deine IP-Adresse nicht in ihrer Datenbank";
-  assert.ok(html.includes(objectSentence), "datenschutz: missing Bewertungsfunktion sentence");
+  const objectSentence = "einen mit einem geheimen Schlüssel berechneten Hashwert deiner IP-Adresse in seiner Datenbank";
+  assert.ok(html.includes(objectSentence), "datenschutz: missing IP hash sentence");
   const rest = html.replace(objectSentence, "");
   const formal = rest.match(/(?<![\p{L}])(?:Sie|Ihnen|Ihre?[a-z]*)(?![\p{L}])/gu) || [];
   assert.deepEqual(formal, [], "datenschutz: formal address remains");

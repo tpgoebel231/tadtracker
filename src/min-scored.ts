@@ -138,6 +138,64 @@ export function voteSaveText(lang: string) {
   return lang === "nl" ? VOTE_SAVE_TEXT.nl : lang === "en" ? VOTE_SAVE_TEXT.en : VOTE_SAVE_TEXT.de;
 }
 
+/** Localized wait from a Retry-After header (seconds or HTTP date), rounded up to whole minutes. */
+export function retryWaitText(retryAfter: string | null | undefined, lang: string, now = Date.now()): string | null {
+  if (typeof retryAfter !== "string") return null;
+  const value = retryAfter.trim();
+  if (!value) return null;
+  let seconds: number;
+  if (/^[0-9]+(?:[.][0-9]+)?$/.test(value)) {
+    seconds = Number(value);
+  } else if (/^[A-Za-z]{3},? /.test(value)) {
+    const date = Date.parse(value);
+    if (!Number.isFinite(date)) return null;
+    seconds = Math.max(0, (date - now) / 1000);
+  } else {
+    return null;
+  }
+  if (!Number.isFinite(seconds)) return null;
+  const minutes = Math.max(1, Math.ceil(seconds / 60));
+  if (!Number.isSafeInteger(minutes)) return null;
+  if (lang === "en") return "in about " + minutes + (minutes === 1 ? " minute" : " minutes");
+  if (lang === "nl") return "over ongeveer " + minutes + (minutes === 1 ? " minuut" : " minuten");
+  return "in etwa " + minutes + (minutes === 1 ? " Minute" : " Minuten");
+}
+
+/** Keep the network and device explanations, replacing only the vague waiting time. */
+export function rateLimitErrorText(body: any, lang: string, text: string, retryAfter: string | null): string {
+  const fallback = body && (typeof body.retryAfter === "number" || typeof body.retryAfter === "string") ? String(body.retryAfter) : null;
+  const wait = retryWaitText(retryAfter, lang) ?? retryWaitText(fallback, lang);
+  if (!wait) return text;
+  const saved = voteSaveText(lang);
+  const replacements: Record<string, { device: string; network: string; deviceNew: string; networkNew: string; generic: string }> = {
+    de: {
+      device: "Bitte warte ein paar Minuten und versuch es dann noch einmal.",
+      deviceNew: "Bitte versuch es " + wait + " noch einmal.",
+      network: "Bitte versuch es später noch einmal",
+      networkNew: "Bitte versuch es " + wait + " noch einmal",
+      generic: " Bitte versuch es " + wait + " noch einmal.",
+    },
+    en: {
+      device: "Please wait a few minutes and then try again.",
+      deviceNew: "Please try again " + wait + ".",
+      network: "Please try again later",
+      networkNew: "Please try again " + wait,
+      generic: " Please try again " + wait + ".",
+    },
+    nl: {
+      device: "Wacht een paar minuten en probeer het dan opnieuw.",
+      deviceNew: "Probeer het " + wait + " opnieuw.",
+      network: "Probeer het later opnieuw",
+      networkNew: "Probeer het " + wait + " opnieuw",
+      generic: " Probeer het " + wait + " opnieuw.",
+    },
+  };
+  const r = replacements[lang] ?? replacements.de;
+  if (text === saved.device) return text.replace(r.device, r.deviceNew);
+  if (text === saved.network) return text.replace(r.network, r.networkNew);
+  return text + r.generic;
+}
+
 /** Translate backend vote errors for the English and Dutch pages. Unknown messages are still shown. */
 export function voteErrorText(body: any, lang: string, fallback: string, total: number, min: number): string {
   const message = body && typeof body.message === "string" ? body.message.trim() : "";

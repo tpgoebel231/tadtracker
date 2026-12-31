@@ -1,4 +1,5 @@
 import { mountConsent } from "./analytics";
+import { cleanupVoteDrafts } from "./vote-draft";
 import { THEME_TOGGLE_HTML, mountTheme } from "./theme";
 import {
   FLAG_DE_SVG, FLAG_NL_SVG, FLAG_UK_SVG, NAV_LABELS, PAGE_PATHS, type PageId, UI, getLang,
@@ -50,6 +51,7 @@ export function mountLayout(page: PageId) {
     "</ul></div>";
 
   mountTheme(header);
+  cleanupVoteDrafts();
   const btn = header.querySelector<HTMLButtonElement>(".menu-btn")!;
   const tabs = header.querySelector<HTMLElement>(".tabs")!;
   btn.addEventListener("click", () => {

@@ -1,9 +1,9 @@
 import { trackEvent } from "./analytics";
 import { currentVersion, initialVersion, rememberVersionInUrl, requestedVersion, updateVersionLinks, versionHint, versionsFromConfig } from "./versions";
 import {
-  countScored, firstUnscored, minScoredFromConfig, minScoredMessage, scoredCounterText, voteErrorText, voteSaveText,
+  countScored, firstUnscored, minScoredFromConfig, minScoredMessage, scoredCounterText, voteErrorText, voteSaveText, rateLimitErrorText, retryWaitText,
 } from "./min-scored";
-import { clearVoteDraft, latestVoteDraft, readVoteDraft, saveVoteDraft, type VoteDraft } from "./vote-draft";
+import { cleanupVoteDrafts, clearVoteDraft, readVoteDraft, saveVoteDraft, type VoteDraft } from "./vote-draft";
 import {
   DEFAULT_VERSIONS, TAD_COMMENT_MAX, TAD_CRITERIA, TAD_GROUPS, TAD_ROADS,
   apiOrigin, emptyRatings, esc, getOrCreateDeviceId, versionLabel,
@@ -307,12 +307,12 @@ export function mountForm(root) {
     el.hidden = !show;
   }
   function persistDraft() {
-    const recoveryCode = state.recoveryCode && state.recoveredVersion === state.versionId ? state.recoveryCode : "";
-    saveVoteDraft(state.versionId, { ...state, recoveryCode });
+    const recovered = Boolean(state.recoveryCode && state.recoveredVersion === state.versionId);
+    saveVoteDraft(state.versionId, { ...state, recovered });
   }
   function draftForMemory(d: VoteDraft) {
-    const normalized = d.recoveryCode ? normalizeRecoveryCode(d.recoveryCode) : null;
-    const code = normalized ? formatRecoveryCode(normalized) : "";
+    // Use the separately remembered code for this version so resubmitting updates the same rating.
+    const code = d.recovered ? readStoredRecoveryCode(d.version) : "";
     return {
       ...d,
       recoveryCode: code,
@@ -616,7 +616,8 @@ export function mountForm(root) {
       }
       if (response.status === 429) {
         showRecoverStatus("");
-        showRecoverError(rt.limited);
+        const wait = retryWaitText(response.headers.get("Retry-After"), lang);
+        showRecoverError(wait ? (lang === "en" ? "Too many attempts. Please try again " + wait + "." : lang === "nl" ? "Te veel pogingen. Probeer het " + wait + " opnieuw." : "Zu viele Versuche. Bitte versuche es " + wait + " noch einmal.") : rt.limited);
         return false;
       }
       if (!response.ok) {
@@ -633,8 +634,9 @@ export function mountForm(root) {
       applyVote({ ...vote, version: requestedVersion });
       // Reopening a personal link keeps newer answers whose save failed.
       const unsaved = preferDraft ? readVoteDraft(requestedVersion) : null;
-      const normalizedDraft = unsaved?.recoveryCode ? normalizeRecoveryCode(unsaved.recoveryCode) : null;
-      const keepDraft = Boolean(unsaved && !editedBeforeRestore && (!unsaved.recoveryCode || normalizedDraft === normalized));
+      const storedDraftCode = readStoredRecoveryCode(requestedVersion);
+      const sameRating = !unsaved?.recovered || (storedDraftCode && normalizeRecoveryCode(storedDraftCode) === normalized);
+      const keepDraft = Boolean(unsaved && !editedBeforeRestore && sameRating);
       if (keepDraft && unsaved) applyVote({ ...unsaved, version: requestedVersion });
       showDraftRestored(keepDraft);
       state.recoveryCode = code;
@@ -768,7 +770,10 @@ export function mountForm(root) {
         }),
       });
       const body = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(voteErrorText(body, lang, t.saveError, TAD_CRITERIA.length, state.minScored));
+      if (!response.ok) {
+        const text = voteErrorText(body, lang, t.saveError, TAD_CRITERIA.length, state.minScored);
+        throw new Error(response.status === 429 ? rateLimitErrorText(body, lang, text, response.headers.get("Retry-After")) : text);
+      }
       saved = true;
       clearVoteDraft(submittedVersion);
       showDraftRestored(false);
@@ -849,9 +854,9 @@ export function mountForm(root) {
     else if (readVoteDraft(state.versionId)) persistDraft();
   }));
 
+  cleanupVoteDrafts();
   const initialRecoveryCode = (window as Window & { tadRecoveryUrlCode?: string | null }).tadRecoveryUrlCode;
   const urlCode = initialRecoveryCode ?? new URLSearchParams(location.search).get("code");
-  const hasUrlRecovery = urlCode !== null && Boolean(urlCode.trim());
   configReady.then(() => {
     state.versions.forEach((v) => {
       if (v.id === state.versionId) return;
@@ -860,17 +865,9 @@ export function mountForm(root) {
       if (d) drafts.set(v.id, draftForMemory(d));
     });
     if (!editedBeforeRestore) {
-      const explicit = state.versions.some((v) => v.id === linkedVersion);
-      let d = readVoteDraft(state.versionId);
-      if (!explicit && !hasUrlRecovery) {
-        d = latestVoteDraft(state.versions.map((v) => v.id)) ?? d;
-      }
-      if (d && state.versions.some((v) => v.id === d.version)) {
-        // The requested version may not be the one the first render started with.
-        if (d.version !== state.versionId) {
-          drafts.delete(d.version);
-          state.versionId = d.version;
-        }
+      // Other versions keep their own drafts until the visitor selects that version.
+      const d = readVoteDraft(state.versionId);
+      if (d && d.version === state.versionId) {
         restoreDraft(d);
         $("#recovery-box").hidden = true;
         updateVersionLinks(state.versionId);

@@ -82,7 +82,7 @@ gtag('config', 'G-J5PPHY5586', { anonymize_ip: true });
 <section class="card">
 <h2>Hosting</h2>
 <p>Die Seiten von tadtracker.org werden über GitHub Pages (GitHub, Inc.) ausgeliefert. Die Bewertungsfunktion läuft auf Grok Build (<a href="https://tad-bewertung.apps.grok.bot">tad-bewertung.apps.grok.bot</a>), wo die abgegebenen Stimmen in einer Datenbank gespeichert werden.</p>
-<p>Wenn dein Browser Seiten oder Daten abruft, können in den Serverprotokollen der Hosting-Anbieter technisch auch IP-Adressen verarbeitet werden. Die Bewertungsfunktion selbst nutzt deine IP-Adresse im Arbeitsspeicher, um die Zahl der Anfragen zu begrenzen und Missbrauch zu verhindern. Sie speichert deine IP-Adresse nicht in ihrer Datenbank und nicht zusammen mit deiner Stimme.</p>
+<p>Wenn dein Browser Seiten oder Daten abruft, können in den Serverprotokollen der Hosting-Anbieter technisch auch IP-Adressen verarbeitet werden. Wir begrenzen, wie viele Bewertungen in kurzer Zeit über dieselbe Verbindung gesendet werden können. Um Missbrauch zu verhindern, speichert der Server dafür für höchstens 24 Stunden einen mit einem geheimen Schlüssel berechneten Hashwert deiner IP-Adresse in seiner Datenbank und löscht ihn danach. Deine IP-Adresse wird dabei nicht in lesbarer Form gespeichert, und der Hashwert wird nicht zusammen mit deiner Stimme gespeichert.</p>
 <p>Die Schriften dieser Website werden von tadtracker.org selbst ausgeliefert. Beim Laden einer Seite werden deshalb keine Anfragen an Google Fonts gesendet.</p>
 </section>
 <section class="card">
@@ -141,7 +141,7 @@ gtag('config', 'G-J5PPHY5586', { anonymize_ip: true });
 <p>Eine erteilte Einwilligung kannst du jederzeit mit Wirkung für die Zukunft widerrufen. Du hast außerdem das Recht, dich bei einer Datenschutzaufsichtsbehörde zu beschweren (Art. 77 DSGVO), insbesondere in dem Mitgliedstaat deines Aufenthaltsorts, deines Arbeitsplatzes oder des Orts des mutmaßlichen Verstoßes.</p>
 <p>Um deine Rechte auszuüben, schreib an <a href="mailto:info@techtalktobi.com">info@techtalktobi.com</a> oder <a href="mailto:tobias+TAD@mail.grokbot.com">tobias+TAD@mail.grokbot.com</a>. Da Bewertungen ohne Namen abgegeben werden, nenn uns bitte möglichst genau, um welche Bewertung es geht.</p>
 </section>
-<p>Stand: 29. Dezember 2026</p>
+<p>Stand: 30. Dezember 2026</p>
 </div>
 </div>
 </main>
