@@ -86,6 +86,11 @@ export function mountResults(root) {
     });
   }
 
+  const skeletonCard = '<div class="card skeleton-card"><div class="skeleton-line skeleton-wide"></div><div class="skeleton-line"></div><div class="skeleton-line skeleton-wide"></div></div>';
+  const resultsSkeleton = '<div class="skeleton-results-body" role="status"><span class="sr">' + esc(txt.loading) + '</span><div aria-hidden="true" class="skeleton-stack">' + skeletonCard + skeletonCard + skeletonCard + "</div></div>";
+  const summarySkeleton = '<div class="skeleton-result-summaries" aria-hidden="true">' + skeletonCard + "</div>";
+  const commentsSkeleton = '<div class="skeleton-comments" aria-hidden="true">' + skeletonCard + "</div>";
+
   root.innerHTML =
     '<div class="results-top">' +
     '<div class="results-version-pick"><label class="fld" for="f-version">' + esc(t.version) + '</label><select id="f-version" aria-describedby="f-version-hint"></select><p class="scale-note version-hint" id="f-version-hint" aria-live="polite"></p></div>' +
@@ -109,10 +114,10 @@ export function mountResults(root) {
     TAD_ROADS.map((r) => '<option value="' + r.id + '">' + esc(ROAD_LABELS[lang][r.id] || r.label) + "</option>").join("") + "</select></div>" +
     "</div></details>" +
     '<p class="msg-err" id="results-error" role="alert" hidden style="margin-top:16px"></p>' +
-    '<div id="results-body" class="stack" aria-live="polite"></div>' +
+    '<div id="results-body" class="stack" aria-live="polite">' + resultsSkeleton + "</div>" +
     "</section>" +
-    '<section class="summary-slot" id="zusammenfassung" aria-label="' + esc(txt.summary) + '"></section>' +
-    '<section class="comments-slot" id="kommentare" aria-label="' + esc(txt.comments) + '"></section>' +
+    '<section class="summary-slot" id="zusammenfassung" aria-label="' + esc(txt.summary) + '">' + summarySkeleton + "</section>" +
+    '<section class="comments-slot" id="kommentare" aria-label="' + esc(txt.comments) + '">' + commentsSkeleton + "</section>" +
     '<div class="page-cta"><a class="btn p" href="' + txt.rateHref + '">' + esc(txt.rate) + "</a></div>";
 
   const $ = (s) => root.querySelector(s);
@@ -161,23 +166,31 @@ export function mountResults(root) {
   const summarySections = new Map<string, HTMLElement>();
   let summaryVersion = state.version;
   let summaryStarted = false;
+  const requestedSummaries = new Set<string>();
+  const pendingSummaries = new Set<string>();
   function showSummary(version: string) {
     summaryVersion = version;
     if (summaryStarted && !requestedSummaries.has(version)) {
       requestedSummaries.add(version);
+      pendingSummaries.add(version);
       void mountSummaries((section) => {
         summarySections.set(version, section);
+        pendingSummaries.delete(version);
         if (summaryVersion === version) placeSummaries();
-      }, true, Promise.resolve(version));
+      }, true, Promise.resolve(version)).finally(() => {
+        if (!pendingSummaries.delete(version)) return;
+        if (summaryVersion === version) $("#zusammenfassung").querySelector(".skeleton-result-summaries")?.remove();
+      });
     }
     placeSummaries();
   }
-  const requestedSummaries = new Set<string>();
   function placeSummaries() {
     const summarySection = summarySections.get(summaryVersion);
     document.getElementById("community-summaries")?.remove();
-    if (!summarySection) return;
-    $("#zusammenfassung").appendChild(summarySection);
+    const slot = $("#zusammenfassung");
+    slot.querySelector(".skeleton-result-summaries")?.remove();
+    if (summarySection) slot.appendChild(summarySection);
+    else if (!summaryStarted || pendingSummaries.has(summaryVersion)) slot.innerHTML = summarySkeleton;
   }
   async function load() {
     const mine = ++token;
@@ -271,7 +284,7 @@ export function mountResults(root) {
       ++token;
     }
     document.querySelectorAll<HTMLDialogElement>("dialog.cmt").forEach((d) => { d.close(); d.remove(); });
-    $("#results-body").innerHTML = '<p class="count">' + txt.loading + "</p>";
+    $("#results-body").innerHTML = resultsSkeleton;
     if (configLoaded) load();
   }
 

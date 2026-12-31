@@ -113,9 +113,9 @@ export async function mountReadiness(root: HTMLElement | null) {
   const linkText = pick(lang, { de: "Alle Bewertungen ansehen", en: "View full ratings", nl: "Bekijk alle beoordelingen" });
 
   root.innerHTML =
-    '<div class="card readiness-card" aria-live="polite">' +
+    '<div class="card readiness-card skeleton-readiness" aria-live="polite">' +
     '<p class="readiness-kicker">' + esc(titleText) + "</p>" +
-    '<p class="readiness-pct is-loading">...</p>' +
+    '<div class="skeleton-line skeleton-big" aria-hidden="true"></div>' +
     '<p class="readiness-meta">' + pick(lang, { de: "Aktuelles Community-Urteil wird geladen...", en: "Loading live community verdict...", nl: "Het laatste oordeel van de community wordt geladen..." }) + "</p>" +
     "</div>";
 
