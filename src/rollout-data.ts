@@ -160,6 +160,16 @@ export const ROLLOUT_COUNTRIES: RolloutCountry[] = [
     sourceLabel: "BMV",
     sourceUrl: "https://www.bmv.de/SharedDocs/DE/Pressemitteilungen/2026/118-bilger-wichtiger-schritt-fuer-die-mobilitaet-der-zukunft-in-europa.html",
   },
+  {
+    iso2: "SE",
+    name: { de: "Schweden", en: "Sweden", nl: "Zweden" },
+    approvalDate: "2026-12-28",
+    dateLabel: { de: "28.12.2026", en: "28 Dec 2026", nl: "28 december 2026" },
+    euMember: true,
+    authority: { de: "Transportstyrelsen (Anerkennung der vorläufigen RDW-Genehmigung)", en: "Transportstyrelsen (recognition of provisional RDW approval)", nl: "Transportstyrelsen (erkenning van de voorlopige RDW-goedkeuring)" },
+    sourceLabel: "Allt om Elbil",
+    sourceUrl: "https://alltomelbil.se/klart-sverige-godkanner-teslas-avancerade-forarassistanssystem-tad/",
+  },
 ];
 
 export const EU_TCMV_SOURCE = {

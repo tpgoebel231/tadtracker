@@ -37,6 +37,7 @@ export const NL_REGION_LABELS: Record<string, string> = {
   LT: "District",
   LV: "Regio",
   NL: "Provincie",
+  SE: "Provincie (län)",
   SI: "Statistische regio",
   SK: "Regio",
 };
