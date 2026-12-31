@@ -34,7 +34,7 @@ const EUROPEAN_SET = new Set([
 ]);
 
 const APPROVED_SET = new Set([
-  "NL","LT","EE","DK","BE","SI","CZ","HR","SK","LV","FI","IT","CH","DE",
+  "NL","LT","EE","DK","BE","SI","CZ","HR","SK","LV","FI","IT","CH","DE","SE",
 ]);
 
 const countries = feature(topo, topo.objects.countries);

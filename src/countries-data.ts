@@ -1047,6 +1047,124 @@ export const APPROVED_COUNTRIES: CountryEntry[] = [
     ]
   },
   {
+    "id": "SE",
+    "name": {
+      "de": "Schweden",
+      "en": "Sweden"
+    },
+    "regionLabel": {
+      "de": "Provinz (Län)",
+      "en": "County (Län)"
+    },
+    "regions": [
+      {
+        "id": "SE-K",
+        "de": "Blekinge",
+        "en": "Blekinge"
+      },
+      {
+        "id": "SE-W",
+        "de": "Dalarna",
+        "en": "Dalarna"
+      },
+      {
+        "id": "SE-I",
+        "de": "Gotland",
+        "en": "Gotland"
+      },
+      {
+        "id": "SE-X",
+        "de": "Gävleborg",
+        "en": "Gävleborg"
+      },
+      {
+        "id": "SE-N",
+        "de": "Halland",
+        "en": "Halland"
+      },
+      {
+        "id": "SE-Z",
+        "de": "Jämtland",
+        "en": "Jämtland"
+      },
+      {
+        "id": "SE-F",
+        "de": "Jönköping",
+        "en": "Jönköping"
+      },
+      {
+        "id": "SE-H",
+        "de": "Kalmar",
+        "en": "Kalmar"
+      },
+      {
+        "id": "SE-G",
+        "de": "Kronoberg",
+        "en": "Kronoberg"
+      },
+      {
+        "id": "SE-BD",
+        "de": "Norrbotten",
+        "en": "Norrbotten"
+      },
+      {
+        "id": "SE-M",
+        "de": "Skåne",
+        "en": "Skåne"
+      },
+      {
+        "id": "SE-AB",
+        "de": "Stockholm",
+        "en": "Stockholm"
+      },
+      {
+        "id": "SE-D",
+        "de": "Södermanland",
+        "en": "Södermanland"
+      },
+      {
+        "id": "SE-C",
+        "de": "Uppsala",
+        "en": "Uppsala"
+      },
+      {
+        "id": "SE-S",
+        "de": "Värmland",
+        "en": "Värmland"
+      },
+      {
+        "id": "SE-AC",
+        "de": "Västerbotten",
+        "en": "Västerbotten"
+      },
+      {
+        "id": "SE-Y",
+        "de": "Västernorrland",
+        "en": "Västernorrland"
+      },
+      {
+        "id": "SE-U",
+        "de": "Västmanland",
+        "en": "Västmanland"
+      },
+      {
+        "id": "SE-O",
+        "de": "Västra Götaland",
+        "en": "Västra Götaland"
+      },
+      {
+        "id": "SE-T",
+        "de": "Örebro",
+        "en": "Örebro"
+      },
+      {
+        "id": "SE-E",
+        "de": "Östergötland",
+        "en": "Östergötland"
+      }
+    ]
+  },
+  {
     "id": "SI",
     "name": {
       "de": "Slowenien",

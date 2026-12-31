@@ -33,9 +33,16 @@ function pr157Shape(base) {
   return cfg;
 }
 
-test("fallback before config is the local 14-country list", () => {
+test("fallback before config is the local 15-country list including Sweden", () => {
   assert.equal(mod.catalogFromBackend(), false);
-  assert.deepEqual(mod.getCatalog().map((c) => c.id).sort(), APPROVED);
+  assert.deepEqual(mod.getCatalog().map((c) => c.id).sort(), [...APPROVED, "SE"].sort());
+  const se = mod.countryById("SE");
+  assert.deepEqual(se.name, { de: "Schweden", en: "Sweden", nl: "Zweden" });
+  assert.equal(se.regions.length, 21);
+  assert.equal(se.regions.find((r) => r.id === "SE-AB").en, "Stockholm");
+  assert.equal(mod.regionLabelFor("SE", "de"), "Provinz (Län)");
+  assert.equal(mod.regionLabelFor("SE", "en"), "County (Län)");
+  assert.equal(mod.regionLabelFor("SE", "nl"), "Provincie (län)");
 });
 
 test("current live shape: 14 countries, ids unchanged, localized names", () => {
