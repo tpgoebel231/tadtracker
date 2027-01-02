@@ -1,4 +1,5 @@
 import { trackEvent } from "./analytics";
+import { codeEmailMarkup, mountCodeEmail } from "./code-email";
 import { currentVersion, initialVersion, rememberVersionInUrl, requestedVersion, updateVersionLinks, versionHint, versionsFromConfig } from "./versions";
 import {
   countScored, firstUnscored, minScoredFromConfig, minScoredMessage, scoredCounterText, voteErrorText, voteSaveText, rateLimitErrorText, retryWaitText,
@@ -136,6 +137,7 @@ export function mountForm(root) {
 
   root.innerHTML =
     '<div class="stack">' +
+    codeEmailMarkup(lang) +
     '<p class="msg-ok" id="draft-restored" role="status" hidden></p>' +
     '<p class="scale-note partial-note" id="partial-note">' + esc(fx.partial(state.minScored)) + "</p>" +
     '<nav class="section-nav form-nav" aria-label="' + esc(fx.navAria) + '"><ul>' +
@@ -542,7 +544,9 @@ export function mountForm(root) {
     renderScoredCounter();
   }
 
+  let codeEmail: ReturnType<typeof mountCodeEmail> | undefined;
   function renderStoredCode() {
+    codeEmail?.update();
     const box = $("#stored-code");
     const code = readStoredRecoveryCode(state.versionId);
     if (code) openRecover();
@@ -838,6 +842,13 @@ export function mountForm(root) {
   versionSel.disabled = true;
   configReady.then(() => syncVersionLock());
 
+  codeEmail = mountCodeEmail(
+    root,
+    lang,
+    () => readStoredRecoveryCode(state.versionId) ||
+      (state.recoveredVersion === state.versionId ? state.recoveryCode : ""),
+    copyText,
+  );
   renderScoredCounter();
   renderStoredCode();
 
