@@ -87,6 +87,7 @@ select,textarea{font:inherit;color:var(--ink)}
 select{margin-top:6px;height:48px;width:100%;border:2px solid var(--line);border-radius:14px;background:var(--field);padding:0 12px;font-size:16px}
 select:disabled{background:var(--line2);color:var(--soft)}
 fieldset{border:0;margin:0;padding:0;min-width:0}
+#form-location #tad-road{margin-top:16px}
 .seg-btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
 .chip{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 18px;border-radius:999px;border:2px solid var(--line);background:var(--surface);color:var(--ink);font:inherit;font-weight:700;cursor:pointer}
 .chip[aria-pressed=true]{background:var(--inverted);border-color:var(--inverted);color:var(--on-ink)}
